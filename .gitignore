@@ -34,3 +34,6 @@ TestResults/
 ## App secrets / machine-specific config (see appsettings.example.json)
 CallCenterPlus/appsettings.json
 CallCenterPlus/appsettings.Development.json
+
+## Local DB backup (large binary)
+db/backup/
