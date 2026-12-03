@@ -35,5 +35,5 @@ TestResults/
 CallCenterPlus/appsettings.json
 CallCenterPlus/appsettings.Development.json
 
-## Local DB backup (large binary)
-db/backup/
+## Local Docker SQL Server setup (docker-compose and .bak backup)
+db/
