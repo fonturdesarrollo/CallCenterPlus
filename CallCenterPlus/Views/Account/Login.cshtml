@@ -17,7 +17,7 @@
                 <div asp-validation-summary="ModelOnly" class="cc-error" style="margin-bottom:14px;"></div>
                 <div class="cc-field">
                     <label class="cc-label" asp-for="NationalId">Número de cédula</label>
-                    <input asp-for="NationalId" class="cc-input" placeholder="Ej: 12345678" autocomplete="off" autofocus />
+                    <input asp-for="NationalId" id="nationalIdInput" class="cc-input" placeholder="Ej: 12345678" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="15" autofocus />
                     <span asp-validation-for="NationalId" class="cc-error"></span>
                 </div>
 
@@ -33,3 +33,29 @@
         </p>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var input = document.getElementById('nationalIdInput');
+            if (!input) return;
+
+            // Bloquea cualquier tecla que no sea un dígito (permite navegación y atajos como Ctrl/Cmd+V).
+            input.addEventListener('keydown', function (e) {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                if (e.key.length > 1) return; // Backspace, Tab, flechas, Enter, etc.
+                if (!/^[0-9]$/.test(e.key)) {
+                    e.preventDefault();
+                }
+            });
+
+            // Limpia lo que llegue por pegar, autocompletar o arrastrar.
+            input.addEventListener('input', function () {
+                var digitsOnly = this.value.replace(/[^0-9]/g, '');
+                if (digitsOnly !== this.value) {
+                    this.value = digitsOnly;
+                }
+            });
+        })();
+    </script>
+}

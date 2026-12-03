@@ -178,8 +178,24 @@ namespace CallCenterPlus.Core
 
 		public int AddLogbook(int processId, bool isDeleteAction, string actionDescription)
 		{
+			string addEditDelete = isDeleteAction ? "Elimino" : processId == 0 ? "Agrego" : "Modifico";
+			return WriteLogbook($"{addEditDelete} {actionDescription}");
+		}
+
+		// Records a login attempt on the self-service portal with a cédula that
+		// doesn't belong to any employee. There is no session yet at this point,
+		// so the attempted cédula is stored as the login instead of "Sistema".
+		public int AddFailedEmployeeLoginAttempt(string attemptedNationalId)
+		{
+			return WriteLogbook(
+				$"Intento de ingreso al portal de solicitudes con cédula no registrada: {attemptedNationalId}",
+				userLoginOverride: attemptedNationalId,
+				userFullNameOverride: "Cédula no registrada");
+		}
+
+		private int WriteLogbook(string actionDescription, string? userLoginOverride = null, string? userFullNameOverride = null)
+		{
 			int result = 0;
-			string addEditDelete = processId == 0 ? "Agrego" : "Modifico";
 
 			try
 			{
@@ -202,16 +218,11 @@ namespace CallCenterPlus.Core
 				var agent = httpContext?.Session.GetObject<AgentUser>("CurrentAgent");
 				var employee = httpContext?.Session.GetObject<Employee>("CurrentEmployee");
 
-				var userFullName = agent?.FullName ?? employee?.EmployeeName;
-				var userLogin = agent?.UserName ?? employee?.EmployeeIdNumber.ToString();
+				var userFullName = userFullNameOverride ?? agent?.FullName ?? employee?.EmployeeName;
+				var userLogin = userLoginOverride ?? agent?.UserName ?? employee?.EmployeeIdNumber.ToString();
 				var userState = !string.IsNullOrEmpty(agent?.StateName) ? agent.StateName : employee?.StateName;
 				var userId = agent?.SecurityUserId ?? 0;
 				var deviceIP = ResolveClientIp(httpContext);
-
-				if (isDeleteAction)
-				{
-					addEditDelete = "Elimino";
-				}
 
 				cmd.Parameters.AddWithValue("@SecurityUserId", userId);
 				cmd.Parameters.AddWithValue("@DeviceIP", !string.IsNullOrEmpty(deviceIP) ? deviceIP : "Desconocida");
@@ -221,7 +232,7 @@ namespace CallCenterPlus.Core
 				cmd.Parameters.AddWithValue("@UserFullName", !string.IsNullOrEmpty(userFullName) ? userFullName : "Sistema");
 				cmd.Parameters.AddWithValue("@UserLogin", !string.IsNullOrEmpty(userLogin) ? userLogin : "Sistema");
 				cmd.Parameters.AddWithValue("@UserState", !string.IsNullOrEmpty(userState) ? userState : "N/D");
-				cmd.Parameters.AddWithValue("@ActionDescription", $"{addEditDelete} {actionDescription}");
+				cmd.Parameters.AddWithValue("@ActionDescription", actionDescription);
 
 				result = Convert.ToInt32(cmd.ExecuteScalar());				
 
