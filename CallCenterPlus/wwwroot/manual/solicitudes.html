@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual · Carga de solicitudes · CallCenterPlus</title>
+<style>
+  :root{--p:#ff6a3d;--pd:#e6531f;--pl:#fff1ec;--bg:#f6f6f9;--t:#22252a;--m:#767a82;--b:#e7e7ea}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--t);line-height:1.6}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--m);margin:0 0 26px}
+  .card{background:#fff;border:1px solid var(--b);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+  .step{display:flex;gap:16px}
+  .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--p);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+  h2{font-size:1.1rem;margin:0 0 6px}
+  p{margin:0 0 8px} ul{margin:6px 0 0;padding-left:20px} li{margin-bottom:4px}
+  .tip{background:var(--pl);color:var(--pd);border-radius:10px;padding:10px 14px;font-size:.92rem;margin-top:10px}
+  .btn{display:inline-block;margin-bottom:18px;color:var(--pd);font-weight:600;text-decoration:none;font-size:.9rem}
+  .btn:hover{text-decoration:underline}
+  b{font-weight:600}
+  figure{margin:14px 0 0}
+  figure img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--b);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  figcaption{text-align:center;color:var(--m);font-size:.8rem;margin-top:6px}
+  @media print{body{background:#fff}.btn{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="btn" href="javascript:window.close()" onclick="if(history.length>1&&!window.opener){history.back();return false;}">← Volver</a>
+  <h1>Cómo cargar una solicitud</h1>
+  <p class="sub">Guía rápida del Portal de Soporte Técnico · Gerencia de Tecnología</p>
+
+  <div class="card step"><div class="num">1</div><div>
+    <h2>Ingresa con tu cédula</h2>
+    <p>En la pantalla de inicio escribe tu número de cédula (solo números) y pulsa <b>Ingresar</b>. No necesitas contraseña.</p>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div>
+    <h2>Elige qué deseas hacer</h2>
+    <ul>
+      <li><b>Generar solicitud:</b> crea un nuevo ticket de soporte.</li>
+      <li><b>Consultar estatus de solicitud:</b> revisa el avance de tus tickets anteriores.</li>
+    </ul>
+    <figure><img src="img/2-inicio.png" alt="Pantalla de inicio con las opciones Generar solicitud y Consultar estatus"><figcaption>Pantalla de inicio</figcaption></figure>
+  </div></div>
+
+  <div class="card step"><div class="num">3</div><div>
+    <h2>Selecciona el tipo y describe tu problema</h2>
+    <ul>
+      <li>Marca la tarjeta que mejor describa tu caso. Si no aparece, elige <b>Otro</b>.</li>
+      <li>Escribe una descripción de <b>al menos 20 caracteres</b> (máximo 600).</li>
+      <li>El botón <b>Siguiente</b> se activa cuando ambos pasos están completos.</li>
+    </ul>
+    <div class="tip">Mientras más detalle des (qué equipo, qué error, desde cuándo), más rápido podrán ayudarte.</div>
+    <figure><img src="img/3-tipo.png" alt="Selección del tipo de solicitud y descripción"><figcaption>Elige el tipo y describe tu problema</figcaption></figure>
+  </div></div>
+
+  <div class="card step"><div class="num">4</div><div>
+    <h2>Revisa y envía</h2>
+    <p>Verifica tus datos y el detalle de la solicitud. Opcionalmente indica tu <b>extensión o celular</b> (solo números, hasta 11 dígitos) para que puedan contactarte. Luego pulsa <b>Enviar solicitud</b>.</p>
+    <figure><img src="img/4-resumen.png" alt="Resumen de la solicitud antes de enviarla"><figcaption>Revisa los datos y pulsa Enviar solicitud</figcaption></figure>
+  </div></div>
+
+  <div class="card step"><div class="num">5</div><div>
+    <h2>Anota tu número de ticket</h2>
+    <p>Al terminar verás la confirmación con tu <b>número de ticket</b>. Guárdalo para cualquier consulta. Pulsa <b>Salir</b> si estás en un equipo compartido.</p>
+    <figure><img src="img/5-confirmacion.png" alt="Confirmación con el número de ticket"><figcaption>El número de ticket aparece al enviar</figcaption></figure>
+  </div></div>
+
+  <div class="card">
+    <h2>Consultar el avance de una solicitud</h2>
+    <p>En <b>Consultar estatus</b> verás una tabla con tus tickets y su estatus actual. Pulsa <b>Ver movimientos</b> para ver el historial de lo que ha hecho el técnico.</p>
+    <figure><img src="img/6-mis-solicitudes.png" alt="Tabla Mis solicitudes"><figcaption>Mis solicitudes</figcaption></figure>
+    <figure><img src="img/7-detalle.png" alt="Detalle y seguimiento de una solicitud"><figcaption>Detalle con el historial de movimientos</figcaption></figure>
+    <h2 style="margin-top:14px">¿Ya se resolvió pero el problema sigue?</h2>
+    <p>Abre la solicitud con <b>Ver movimientos</b> y pulsa <b>Reabrir solicitud</b> (disponible cuando está resuelta o cerrada). Explica qué falta y volverá a la cola de atención.</p>
+  </div>
+
+  <div class="card">
+    <h2>Preguntas frecuentes</h2>
+    <ul>
+      <li><b>No me deja ingresar:</b> verifica que tu cédula esté bien escrita, sin puntos ni letras.</li>
+      <li><b>Sigo sin poder ingresar:</b> debes ser empleado registrado en FONTUR para poder hacer solicitudes de soporte técnico. Si ya lo eres y tu cédula sigue sin permitirte ingresar, debes consultar con la gerencia de Recursos Humanos.</li>
+      <li><b>No puedo pulsar “Siguiente”:</b> falta elegir un tipo de solicitud o la descripción tiene menos de 20 caracteres.</li>
+      <li><b>Soy agente de soporte:</b> usa el enlace “Inicia sesión aquí” de la pantalla de inicio.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
