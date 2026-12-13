@@ -1,0 +1,103 @@
+@model CallCenterPlus.Models.TicketReviewViewModel
+@{
+    string StatusName(int statusId) => statusId switch
+    {
+        1 => "En cola",
+        2 => "Técnico asignado",
+        3 => "Técnico trabajando",
+        4 => "Finalizado técnico",
+        5 => "Finalizado",
+        _ => "Desconocido",
+    };
+
+    string BadgeClass(int statusId) => statusId switch
+    {
+        1 => "ag-badge-danger-solid",
+        2 => "ag-badge-primary",
+        3 => "ag-badge-warning",
+        4 => "ag-badge-success",
+        5 => "ag-badge-success",
+        _ => "ag-badge-info",
+    };
+}
+
+<div class="ag-preview-header">
+    <div>
+        <h3 class="ag-modal-title" id="ticketPreviewTitle">Ticket #@Model.Ticket.TicketId</h3>
+        <p class="ag-preview-subtitle">@Model.ServiceAreaDetailName</p>
+    </div>
+    <span class="ag-badge @BadgeClass(Model.Ticket.TicketStatusId)">@StatusName(Model.Ticket.TicketStatusId)</span>
+</div>
+
+@if (ViewBag.LoadFailed == true)
+{
+    <div class="ag-alert-warning">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>No pudimos cargar algunos datos del ticket. Es posible que la información mostrada esté incompleta.</span>
+    </div>
+}
+
+<div class="ag-detail-grid">
+    <div class="ag-detail-stat">
+        <div class="ag-detail-label">Empleado</div>
+        <div class="ag-detail-value">@(Model.Ticket.EmployeeName ?? "—")</div>
+    </div>
+    <div class="ag-detail-stat">
+        <div class="ag-detail-label">Cédula</div>
+        <div class="ag-detail-value">@(Model.Ticket.EmployeeIdNumber > 0 ? Model.Ticket.EmployeeIdNumber.ToString() : "—")</div>
+    </div>
+    <div class="ag-detail-stat">
+        <div class="ag-detail-label">Gerencia</div>
+        <div class="ag-detail-value">@(Model.Ticket.ManagementName ?? "—")</div>
+    </div>
+    <div class="ag-detail-stat">
+        <div class="ag-detail-label">División</div>
+        <div class="ag-detail-value">@(Model.Ticket.ManagementDivisionName ?? "—")</div>
+    </div>
+    <div class="ag-detail-stat">
+        <div class="ag-detail-label">Teléfono / extensión</div>
+        <div class="ag-detail-value">@(Model.Ticket.EmployeePhone > 0 ? Model.Ticket.EmployeePhone.ToString() : "—")</div>
+    </div>
+    <div class="ag-detail-stat">
+        <div class="ag-detail-label">Fecha de creación</div>
+        <div class="ag-detail-value">@Model.Ticket.TicketStartDate.ToString("dd/MM/yyyy hh:mm tt")</div>
+    </div>
+</div>
+
+<div class="ag-detail-stat">
+    <div class="ag-detail-label">Comentarios del empleado</div>
+    <div class="ag-detail-value ag-preview-remarks">@(string.IsNullOrWhiteSpace(Model.Ticket.TicketRemarks) ? "—" : Model.Ticket.TicketRemarks)</div>
+</div>
+
+<div class="ag-preview-section-title">Historial de movimientos</div>
+@if (!Model.Movements.Any())
+{
+    <p class="ag-preview-empty">Este ticket aún no tiene movimientos registrados.</p>
+}
+else
+{
+    <div class="ag-timeline">
+        @foreach (var movement in Model.Movements)
+        {
+            <div class="ag-timeline-item">
+                <div class="ag-timeline-dot"><i class="bi bi-person-workspace"></i></div>
+                <div class="ag-timeline-content">
+                    <span class="ag-timeline-author">@(movement.FullName ?? "—")</span>
+                    <span class="ag-timeline-date">@movement.TicketMovementDate.ToString("dd/MM/yyyy hh:mm tt")</span>
+                    @if (!string.IsNullOrWhiteSpace(movement.TicketDetailProcessDescrption))
+                    {
+                        <p class="ag-timeline-text">@movement.TicketDetailProcessDescrption</p>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(movement.TicketDetailRemarksByTechnician))
+                    {
+                        <p class="ag-timeline-text">@movement.TicketDetailRemarksByTechnician</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(movement.TicketStatusName))
+                    {
+                        <p class="ag-timeline-meta">Estatus: @movement.TicketStatusName</p>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -641,6 +641,82 @@ input.ag-input-no-spin {
 
 .ag-modal-actions .ag-btn { flex: 1; justify-content: center; }
 
+/* ---------- Ticket preview modal (Requests list, avatar click) ---------- */
+.ag-modal-preview {
+    position: relative;
+    max-width: 640px;
+    max-height: calc(100vh - 40px);
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    padding: 26px 28px 22px;
+}
+
+.ag-modal-preview-body {
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    padding-right: 4px;
+}
+
+.ag-modal-preview-actions { margin-top: 18px; justify-content: flex-end; }
+.ag-modal-preview-actions .ag-btn { flex: 0 0 auto; }
+
+.ag-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ag-text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ag-modal-close:hover { background: var(--ag-bg); color: var(--ag-text); }
+
+.ag-preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding-right: 36px;
+}
+
+.ag-preview-header .ag-modal-title { margin: 0 0 2px; }
+.ag-preview-subtitle { font-size: .82rem; color: var(--ag-text-muted); margin: 0; }
+.ag-preview-remarks { font-weight: 400; white-space: pre-wrap; }
+
+.ag-preview-section-title {
+    font-size: .78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--ag-text-muted);
+    margin: 20px 0 10px;
+}
+
+.ag-preview-empty { font-size: .84rem; color: var(--ag-text-muted); margin: 0; }
+
+.ag-table-avatar-btn {
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+}
+
+.ag-table-avatar-btn:hover,
+.ag-table-avatar-btn:focus-visible {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 3px rgba(75,63,214,.25);
+    outline: none;
+}
+
 /* ---------- Generic card ---------- */
 .ag-card {
     background: var(--ag-card-bg);

@@ -94,7 +94,7 @@
                         <tr>
                             <td>
                                 <div class="ag-table-user">
-                                    <div class="ag-table-avatar">@request.Initials</div>
+                                    <button type="button" class="ag-table-avatar ag-table-avatar-btn" data-ticket-id="@request.TicketId" title="Ver datos del empleado y comentarios" aria-label="Ver datos de @request.EmployeeName">@request.Initials</button>
                                     <div>
                                         <div class="ag-table-user-name">@request.EmployeeName</div>
                                         <div class="ag-table-user-dept">@request.Department</div>
@@ -138,7 +138,91 @@
     }
 </div>
 
+<div class="ag-modal-overlay" id="ticketPreviewOverlay">
+    <div class="ag-modal ag-modal-preview" role="dialog" aria-modal="true" aria-labelledby="ticketPreviewTitle">
+        <button type="button" class="ag-modal-close" id="ticketPreviewClose" aria-label="Cerrar">
+            <i class="bi bi-x-lg"></i>
+        </button>
+        <div class="ag-modal-preview-body" id="ticketPreviewBody"></div>
+        <div class="ag-modal-actions ag-modal-preview-actions">
+            <button type="button" class="ag-btn ag-btn-outline" id="ticketPreviewCloseFooter">Cerrar</button>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
+    <script>
+        (function () {
+            var overlay = document.getElementById('ticketPreviewOverlay');
+            var body = document.getElementById('ticketPreviewBody');
+            var tableBody = document.getElementById('requestsTableBody');
+            if (!overlay || !body || !tableBody) return;
+
+            var previewUrl = '@Url.Action("TicketPreview", "Agent")';
+            var requestSeq = 0;
+
+            function setMessage(icon, text) {
+                body.innerHTML = '';
+                var wrap = document.createElement('div');
+                wrap.className = 'ag-empty-state';
+                wrap.innerHTML = '<i class="bi ' + icon + '"></i>';
+                var p = document.createElement('p');
+                p.textContent = text;
+                wrap.appendChild(p);
+                body.appendChild(wrap);
+            }
+
+            function open(ticketId) {
+                var seq = ++requestSeq;
+                setMessage('bi-hourglass-split', 'Cargando información del ticket...');
+                overlay.classList.add('is-open');
+                document.addEventListener('keydown', onKeyDown);
+
+                fetch(previewUrl + '?id=' + encodeURIComponent(ticketId), { credentials: 'same-origin' })
+                    .then(function (res) {
+                        // Session expired: the controller redirects to the login page.
+                        if (res.redirected) {
+                            window.location.reload();
+                            return null;
+                        }
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        return res.text();
+                    })
+                    .then(function (html) {
+                        if (html === null || seq !== requestSeq) return;
+                        body.innerHTML = html;
+                    })
+                    .catch(function (err) {
+                        if (seq !== requestSeq) return;
+                        console.error('No se pudo cargar la vista previa del ticket.', err);
+                        setMessage('bi-exclamation-triangle', 'No pudimos cargar la información del ticket. Intenta de nuevo.');
+                    });
+            }
+
+            function close() {
+                requestSeq++;
+                overlay.classList.remove('is-open');
+                document.removeEventListener('keydown', onKeyDown);
+            }
+
+            function onKeyDown(e) {
+                if (e.key === 'Escape') close();
+            }
+
+            tableBody.addEventListener('click', function (e) {
+                var btn = e.target.closest('.ag-table-avatar-btn');
+                if (!btn) return;
+                open(btn.getAttribute('data-ticket-id'));
+            });
+
+            overlay.addEventListener('click', function (e) {
+                if (e.target === overlay) close();
+            });
+            document.getElementById('ticketPreviewClose').addEventListener('click', close);
+            document.getElementById('ticketPreviewCloseFooter').addEventListener('click', close);
+        })();
+    </script>
+
     <script>
         (function () {
             var tableBody = document.getElementById('requestsTableBody');
@@ -242,7 +326,9 @@
 
                 connection.on('TicketQueued', function () {
                     var isSearching = searchInput && searchInput.value.trim().length > 0;
-                    if (isSearching) {
+                    var previewOverlay = document.getElementById('ticketPreviewOverlay');
+                    var isPreviewOpen = previewOverlay && previewOverlay.classList.contains('is-open');
+                    if (isSearching || isPreviewOpen) {
                         if (banner) banner.style.display = '';
                     } else {
                         window.location.reload();

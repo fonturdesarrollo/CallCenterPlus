@@ -359,6 +359,73 @@ public class AgentController : Controller
         return View(model);
     }
 
+    // Read-only preview shown in a modal from the Requests list (avatar click):
+    // employee data + ticket comments + movement history, without taking the
+    // ticket or creating any movement.
+    [HttpGet]
+    [RequireModule("Solicitudes")]
+    public IActionResult TicketPreview(int id)
+    {
+        TicketViewModel? ticket;
+        try
+        {
+            ticket = _tickets.GetById(id).FirstOrDefault();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener el ticket {TicketId} para la vista previa (GetById)", id);
+            return StatusCode(StatusCodes.Status500InternalServerError);
+        }
+
+        if (ticket is null)
+        {
+            return NotFound();
+        }
+
+        var loadFailed = false;
+
+        string serviceAreaDetailName;
+        try
+        {
+            serviceAreaDetailName = _serviceAreas.GetAll()
+                .FirstOrDefault(s => s.ServiceAreaDetailId == ticket.ServiceAreaDetailId)
+                ?.ServiceAreaDetailName ?? "No especificado";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener las áreas de servicio (ServiceAreas.GetAll) para la vista previa del ticket {TicketId}", id);
+            serviceAreaDetailName = "No especificado";
+            loadFailed = true;
+        }
+
+        List<TicketDetail> movements;
+        try
+        {
+            movements = _tickets.GetDetailByTicketId(id).OrderByDescending(m => m.TicketMovementDate).ToList();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener el historial (GetDetailByTicketId) para la vista previa del ticket {TicketId}", id);
+            movements = new List<TicketDetail>();
+            loadFailed = true;
+        }
+
+        var latestMovement = movements.FirstOrDefault();
+        if (latestMovement is not null)
+        {
+            ticket.TicketStatusId = latestMovement.TicketStatusId;
+        }
+
+        ViewBag.LoadFailed = loadFailed;
+
+        return PartialView("_TicketPreview", new TicketReviewViewModel
+        {
+            Ticket = ticket,
+            ServiceAreaDetailName = serviceAreaDetailName,
+            Movements = movements,
+        });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequireModule("Solicitudes")]
