@@ -881,6 +881,25 @@ input.ag-input-no-spin {
     color: var(--ag-text-muted);
 }
 
+/* Requests list on phones: squeeze "Tipo de solicitud" and "Comentarios"
+   down to a short, ellipsized preview (full text stays in the title
+   tooltip and in the ticket preview modal). Headers switch to a short
+   label, since a single long word like "Comentarios" can't wrap. */
+.ag-label-short { display: none; }
+
+@media (max-width: 768px) {
+    .ag-table td.ag-col-compact,
+    .ag-table th.ag-col-compact {
+        width: 80px;
+        max-width: 80px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ag-table th.ag-col-compact .ag-label-full { display: none; }
+    .ag-table th.ag-col-compact .ag-label-short { display: inline; }
+}
+
 .ag-badge {
     display: inline-block;
     padding: 4px 10px;

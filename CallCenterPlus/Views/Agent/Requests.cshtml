@@ -77,8 +77,8 @@
                 <thead>
                     <tr>
                         <th>Empleado</th>
-                        <th>Tipo de solicitud</th>
-                        <th>Comentarios</th>
+                        <th class="ag-col-compact"><span class="ag-label-full">Tipo de solicitud</span><span class="ag-label-short">Tipo</span></th>
+                        <th class="ag-col-compact"><span class="ag-label-full">Comentarios</span><span class="ag-label-short">Coment.</span></th>
                         <th>Fecha</th>
                         <th>Estado</th>
                         @if (showTechnician)
@@ -101,8 +101,8 @@
                                     </div>
                                 </div>
                             </td>
-                            <td>@request.RequestTypeName</td>
-                            <td class="ag-table-remarks" title="@request.TicketRemarks">@request.TicketRemarks</td>
+                            <td class="ag-col-compact" title="@request.RequestTypeName">@request.RequestTypeName</td>
+                            <td class="ag-table-remarks ag-col-compact" title="@request.TicketRemarks">@request.TicketRemarks</td>
                             <td>@request.CreatedAt.ToString("dd/MM/yyyy hh:mm tt")</td>
                             <td><span class="ag-badge @BadgeClass(request.Status)">@request.Status</span></td>
                             @if (showTechnician)
