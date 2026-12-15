@@ -37,3 +37,6 @@ CallCenterPlus/appsettings.Development.json
 
 ## Local Docker SQL Server setup (docker-compose and .bak backup)
 db/
+
+## ASP.NET Data Protection keys (generated per machine at runtime)
+CallCenterPlus/App_Data/keys/
