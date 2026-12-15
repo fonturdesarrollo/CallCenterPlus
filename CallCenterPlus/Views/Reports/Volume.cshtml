@@ -18,6 +18,9 @@
         4 => "bi-check2-circle",
         _ => "bi-check-circle-fill",
     };
+
+    // ByUser is already sorted by Count desc in the controller.
+    var topUsers = Model.ByUser.Take(10).ToList();
 }
 
 @if (ViewBag.LoadFailed == true)
@@ -126,6 +129,76 @@
     }
 </div>
 
+<div class="ag-card">
+    <div class="ag-card-header">
+        <div>
+            <h2>Solicitudes por usuario</h2>
+            <p>Qué usuarios han registrado más solicitudes (gráfico: top 10)</p>
+        </div>
+    </div>
+
+    @if (!Model.ByUser.Any())
+    {
+        <div class="ag-empty-state">
+            <i class="bi bi-people"></i>
+            <p>No hay solicitudes registradas todavía.</p>
+        </div>
+    }
+    else
+    {
+        <div class="ag-chart-wrap" style="height: @(Math.Max(220, topUsers.Count * 46))px;">
+            <canvas id="userVolumeChart"></canvas>
+        </div>
+
+        <div class="ag-search-field" style="margin-top: 18px;">
+            <i class="bi bi-search"></i>
+            <input type="text" id="userSearchInput" class="ag-input" placeholder="Buscar por nombre..." />
+        </div>
+
+        <div class="ag-table-wrap">
+            <table class="ag-table">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Cédula</th>
+                        <th>Departamento</th>
+                        <th>Solicitudes</th>
+                        <th>% del total</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    @foreach (var user in Model.ByUser)
+                    {
+                        <tr data-name="@user.Name">
+                            <td>@user.Name</td>
+                            <td>@user.IdNumber</td>
+                            <td>@user.Department</td>
+                            <td>@user.Count</td>
+                            <td>@user.Percentage%</td>
+                        </tr>
+                    }
+                    <tr id="userNoMatchRow" style="display:none;">
+                        <td colspan="5" class="ag-empty-state" style="padding:24px;">
+                            <i class="bi bi-search"></i>
+                            <p>No se encontraron usuarios que coincidan con tu búsqueda.</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="ag-pagination" id="userPagination" style="display:none;">
+            <button type="button" class="ag-btn ag-btn-outline ag-btn-sm" id="userPrevPage">
+                <i class="bi bi-chevron-left"></i> Anterior
+            </button>
+            <span class="ag-pagination-info" id="userPageInfo">Página 1 de 1</span>
+            <button type="button" class="ag-btn ag-btn-outline ag-btn-sm" id="userNextPage">
+                Siguiente <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+    }
+</div>
+
 @section Scripts {
     <script>
         (function () {
@@ -179,6 +252,87 @@
                 @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByDepartment.Select(c => c.Count))),
                 @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByDepartment.Select(c => c.Percentage))),
                 '#3399ff');
+
+            renderVolumeChart(
+                'userVolumeChart',
+                @Html.Raw(System.Text.Json.JsonSerializer.Serialize(topUsers.Select(u => u.Name))),
+                @Html.Raw(System.Text.Json.JsonSerializer.Serialize(topUsers.Select(u => u.Count))),
+                @Html.Raw(System.Text.Json.JsonSerializer.Serialize(topUsers.Select(u => u.Percentage))),
+                '#20a386');
+        })();
+
+        // Search by name + client-side pagination for the per-user table
+        // (same pattern as Reports/Reopened).
+        (function () {
+            var tableBody = document.getElementById('userTableBody');
+            if (!tableBody) return;
+
+            var searchInput = document.getElementById('userSearchInput');
+            var noMatchRow = document.getElementById('userNoMatchRow');
+            var pagination = document.getElementById('userPagination');
+            var pageInfo = document.getElementById('userPageInfo');
+            var prevButton = document.getElementById('userPrevPage');
+            var nextButton = document.getElementById('userNextPage');
+
+            var pageSize = 10;
+            var currentPage = 1;
+
+            // Lowercase and strip accents so "jose" finds "José".
+            function normalize(text) {
+                return (text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            }
+
+            var allRows = Array.prototype.slice.call(tableBody.querySelectorAll('tr'))
+                .filter(function (row) { return row !== noMatchRow; });
+            allRows.forEach(function (row) { row._searchName = normalize(row.getAttribute('data-name')); });
+
+            function getMatchingRows() {
+                var term = searchInput ? normalize(searchInput.value.trim()) : '';
+                if (!term) return allRows;
+
+                return allRows.filter(function (row) {
+                    return row._searchName.indexOf(term) !== -1;
+                });
+            }
+
+            function render() {
+                var matching = getMatchingRows();
+                var totalPages = Math.max(1, Math.ceil(matching.length / pageSize));
+                currentPage = Math.min(Math.max(currentPage, 1), totalPages);
+
+                var start = (currentPage - 1) * pageSize;
+                var pageRows = matching.slice(start, start + pageSize);
+
+                allRows.forEach(function (row) { row.style.display = 'none'; });
+                pageRows.forEach(function (row) { row.style.display = ''; });
+
+                if (noMatchRow) noMatchRow.style.display = matching.length === 0 ? '' : 'none';
+                if (pagination) pagination.style.display = matching.length > pageSize ? '' : 'none';
+                if (pageInfo) pageInfo.textContent = 'Página ' + currentPage + ' de ' + totalPages;
+                if (prevButton) prevButton.disabled = currentPage <= 1;
+                if (nextButton) nextButton.disabled = currentPage >= totalPages;
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', function () {
+                    currentPage = 1;
+                    render();
+                });
+            }
+            if (prevButton) {
+                prevButton.addEventListener('click', function () {
+                    currentPage--;
+                    render();
+                });
+            }
+            if (nextButton) {
+                nextButton.addEventListener('click', function () {
+                    currentPage++;
+                    render();
+                });
+            }
+
+            render();
         })();
     </script>
 }

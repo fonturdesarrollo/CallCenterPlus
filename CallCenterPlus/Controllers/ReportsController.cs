@@ -130,12 +130,33 @@ public class ReportsController : Controller
             .ThenBy(c => c.Name)
             .ToList();
 
+        // Grouped by EmployeeId (the requester), not by name — two employees
+        // can share a name, and the same employee always keeps the same id.
+        var byUser = tickets
+            .GroupBy(t => t.EmployeeId)
+            .Select(g =>
+            {
+                var first = g.First();
+                return new UserVolume
+                {
+                    Name = string.IsNullOrWhiteSpace(first.EmployeeName) ? "No especificado" : first.EmployeeName!.Trim(),
+                    IdNumber = first.EmployeeIdNumber,
+                    Department = string.IsNullOrWhiteSpace(first.ManagementName) ? "—" : first.ManagementName!,
+                    Count = g.Count(),
+                    Percentage = total == 0 ? 0 : (int)Math.Round(g.Count() * 100.0 / total),
+                };
+            })
+            .OrderByDescending(u => u.Count)
+            .ThenBy(u => u.Name)
+            .ToList();
+
         var model = new TicketVolumeReportViewModel
         {
             TotalTickets = total,
             ByCategory = byCategory,
             ByStatus = byStatus,
             ByDepartment = byDepartment,
+            ByUser = byUser,
         };
 
         ViewBag.LoadFailed = loadFailed;
