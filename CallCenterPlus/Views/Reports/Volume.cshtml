@@ -27,180 +27,182 @@
 {
     <div class="ag-alert-warning">
         <i class="bi bi-exclamation-triangle"></i>
-        <span>No pudimos cargar algunos datos (tickets o catálogo de categorías). Los totales mostrados pueden estar incompletos.</span>
-    </div>
-}
-
-<div class="ag-card">
-    <div class="ag-metrics-row" style="grid-template-columns: repeat(4, 1fr); margin-top: 0;">
-        <div class="ag-metric ag-metric-primary">
-            <div class="ag-metric-label">Total de solicitudes</div>
-            <div class="ag-metric-value">@Model.TotalTickets</div>
-        </div>
-        <div class="ag-metric ag-metric-info">
-            <div class="ag-metric-label">Categoría con más volumen</div>
-            <div class="ag-metric-value">@(Model.ByCategory.FirstOrDefault()?.Name ?? "—")</div>
-        </div>
-        <div class="ag-metric ag-metric-warning">
-            <div class="ag-metric-label">Estatus con más volumen</div>
-            <div class="ag-metric-value">@(Model.ByStatus.OrderByDescending(s => s.Count).FirstOrDefault()?.Name ?? "—")</div>
-        </div>
-        <div class="ag-metric ag-metric-success">
-            <div class="ag-metric-label">Departamento con más volumen</div>
-            <div class="ag-metric-value">@(Model.ByDepartment.FirstOrDefault()?.Name ?? "—")</div>
-        </div>
-    </div>
-</div>
-
-<div class="ag-card">
-    <div class="ag-card-header">
-        <div>
-            <h2>Solicitudes por categoría</h2>
-            <p>Volumen histórico, todas las solicitudes registradas</p>
-        </div>
-    </div>
-
-    @if (!Model.ByCategory.Any())
-    {
-        <div class="ag-empty-state">
-            <i class="bi bi-bar-chart"></i>
-            <p>No hay solicitudes registradas todavía.</p>
+        <span>No pudimos cargar algunos datos (tickets o catálogo de categorías). Los totales mostrados pueden estar
+            incompletos.</span>
         </div>
     }
-    else
-    {
-        <div class="ag-chart-wrap" style="height: @(Math.Max(220, Model.ByCategory.Count * 46))px;">
-            <canvas id="categoryVolumeChart"></canvas>
-        </div>
-    }
-</div>
 
-<div class="ag-card">
-    <div class="ag-card-header">
-        <div>
-            <h2>Solicitudes por estatus</h2>
-            <p>Distribución actual de todas las solicitudes</p>
-        </div>
-    </div>
-
-    @if (Model.TotalTickets == 0)
-    {
-        <div class="ag-empty-state">
-            <i class="bi bi-pie-chart"></i>
-            <p>No hay solicitudes registradas todavía.</p>
-        </div>
-    }
-    else
-    {
-        <div class="ag-status-list">
-            @foreach (var status in Model.ByStatus)
-            {
-                <div class="ag-status-row">
-                    <i class="bi @IconClass(status.StatusId) ag-status-icon"></i>
-                    <span class="ag-status-name">@status.Name</span>
-                    <span class="ag-status-count">@status.Count (@status.Percentage%)</span>
+    <div class="ag-card">
+        <div class="ag-metrics-row" style="grid-template-columns: repeat(4, 1fr); margin-top: 0;">
+            <div class="ag-metric ag-metric-primary">
+                <div class="ag-metric-label">Total de solicitudes</div>
+                <div class="ag-metric-value">@Model.TotalTickets</div>
+            </div>
+            <div class="ag-metric ag-metric-info">
+                <div class="ag-metric-label">Categoría con más volumen</div>
+                <div class="ag-metric-value">@(Model.ByCategory.FirstOrDefault()?.Name ?? "—")</div>
+            </div>
+            <div class="ag-metric ag-metric-warning">
+                <div class="ag-metric-label">Estatus con más volumen</div>
+                <div class="ag-metric-value">@(Model.ByStatus.OrderByDescending(s => s.Count).FirstOrDefault()?.Name ?? "—")
                 </div>
-                <div class="ag-status-progress"><div class="ag-status-progress-fill @FillClass(status.StatusId)" style="width:@(status.Percentage)%"></div></div>
-            }
-        </div>
-    }
-</div>
-
-<div class="ag-card">
-    <div class="ag-card-header">
-        <div>
-            <h2>Solicitudes por departamento</h2>
-            <p>Qué gerencias generan más solicitudes</p>
+            </div>
+            <div class="ag-metric ag-metric-success">
+                <div class="ag-metric-label">Departamento con más volumen</div>
+                <div class="ag-metric-value">@(Model.ByDepartment.FirstOrDefault()?.Name ?? "—")</div>
+            </div>
         </div>
     </div>
 
-    @if (!Model.ByDepartment.Any())
-    {
-        <div class="ag-empty-state">
-            <i class="bi bi-bar-chart"></i>
-            <p>No hay solicitudes registradas todavía.</p>
+    <div class="ag-card">
+        <div class="ag-card-header">
+            <div>
+                <h2>Solicitudes por categoría</h2>
+                <p>Volumen histórico, todas las solicitudes registradas</p>
+            </div>
         </div>
-    }
-    else
-    {
-        <div class="ag-chart-wrap" style="height: @(Math.Max(220, Model.ByDepartment.Count * 46))px;">
-            <canvas id="departmentVolumeChart"></canvas>
-        </div>
-    }
-</div>
 
-<div class="ag-card">
-    <div class="ag-card-header">
-        <div>
-            <h2>Solicitudes por usuario</h2>
-            <p>Qué usuarios han registrado más solicitudes (gráfico: top 10)</p>
-        </div>
+        @if (!Model.ByCategory.Any())
+        {
+            <div class="ag-empty-state">
+                <i class="bi bi-bar-chart"></i>
+                <p>No hay solicitudes registradas todavía.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ag-chart-wrap" style="height: @(Math.Max(220, Model.ByCategory.Count * 46))px;">
+                <canvas id="categoryVolumeChart"></canvas>
+            </div>
+        }
     </div>
 
-    @if (!Model.ByUser.Any())
-    {
-        <div class="ag-empty-state">
-            <i class="bi bi-people"></i>
-            <p>No hay solicitudes registradas todavía.</p>
-        </div>
-    }
-    else
-    {
-        <div class="ag-chart-wrap" style="height: @(Math.Max(220, topUsers.Count * 46))px;">
-            <canvas id="userVolumeChart"></canvas>
+    <div class="ag-card">
+        <div class="ag-card-header">
+            <div>
+                <h2>Solicitudes por estatus (en tiempo real)</h2>
+                <p>Distribución actual de todas las solicitudes</p>
+            </div>
         </div>
 
-        <div class="ag-search-field" style="margin-top: 18px;">
-            <i class="bi bi-search"></i>
-            <input type="text" id="userSearchInput" class="ag-input" placeholder="Buscar por nombre..." />
+        @if (Model.TotalTickets == 0)
+        {
+            <div class="ag-empty-state">
+                <i class="bi bi-pie-chart"></i>
+                <p>No hay solicitudes registradas todavía.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ag-status-list">
+                @foreach (var status in Model.ByStatus)
+                {
+                    <div class="ag-status-row">
+                        <i class="bi @IconClass(status.StatusId) ag-status-icon"></i>
+                        <span class="ag-status-name">@status.Name</span>
+                        <span class="ag-status-count">@status.Count (@status.Percentage%)</span>
+                    </div>
+                    <div class="ag-status-progress">
+                        <div class="ag-status-progress-fill @FillClass(status.StatusId)" style="width:@(status.Percentage)%"></div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="ag-card">
+        <div class="ag-card-header">
+            <div>
+                <h2>Solicitudes por departamento</h2>
+                <p>Qué gerencias generan más solicitudes</p>
+            </div>
         </div>
 
-        <div class="ag-table-wrap">
-            <table class="ag-table">
-                <thead>
-                    <tr>
-                        <th>Usuario</th>
-                        <th>Cédula</th>
-                        <th>Departamento</th>
-                        <th>Solicitudes</th>
-                        <th>% del total</th>
-                    </tr>
-                </thead>
-                <tbody id="userTableBody">
-                    @foreach (var user in Model.ByUser)
-                    {
-                        <tr data-name="@user.Name">
-                            <td>@user.Name</td>
-                            <td>@user.IdNumber</td>
-                            <td>@user.Department</td>
-                            <td>@user.Count</td>
-                            <td>@user.Percentage%</td>
+        @if (!Model.ByDepartment.Any())
+        {
+            <div class="ag-empty-state">
+                <i class="bi bi-bar-chart"></i>
+                <p>No hay solicitudes registradas todavía.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ag-chart-wrap" style="height: @(Math.Max(220, Model.ByDepartment.Count * 46))px;">
+                <canvas id="departmentVolumeChart"></canvas>
+            </div>
+        }
+    </div>
+
+    <div class="ag-card">
+        <div class="ag-card-header">
+            <div>
+                <h2>Solicitudes por usuario</h2>
+                <p>Qué usuarios han registrado más solicitudes (gráfico: top 10)</p>
+            </div>
+        </div>
+
+        @if (!Model.ByUser.Any())
+        {
+            <div class="ag-empty-state">
+                <i class="bi bi-people"></i>
+                <p>No hay solicitudes registradas todavía.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ag-chart-wrap" style="height: @(Math.Max(220, topUsers.Count * 46))px;">
+                <canvas id="userVolumeChart"></canvas>
+            </div>
+
+            <div class="ag-search-field" style="margin-top: 18px;">
+                <i class="bi bi-search"></i>
+                <input type="text" id="userSearchInput" class="ag-input" placeholder="Buscar por nombre..." />
+            </div>
+
+            <div class="ag-table-wrap">
+                <table class="ag-table">
+                    <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Departamento</th>
+                            <th>Solicitudes</th>
+                            <th>% del total</th>
                         </tr>
-                    }
-                    <tr id="userNoMatchRow" style="display:none;">
-                        <td colspan="5" class="ag-empty-state" style="padding:24px;">
-                            <i class="bi bi-search"></i>
-                            <p>No se encontraron usuarios que coincidan con tu búsqueda.</p>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody id="userTableBody">
+                        @foreach (var user in Model.ByUser)
+                        {
+                            <tr data-name="@user.Name">
+                                <td>@user.Name</td>
+                                <td>@user.Department</td>
+                                <td>@user.Count</td>
+                                <td>@user.Percentage%</td>
+                            </tr>
+                        }
+                        <tr id="userNoMatchRow" style="display:none;">
+                            <td colspan="4" class="ag-empty-state" style="padding:24px;">
+                                <i class="bi bi-search"></i>
+                                <p>No se encontraron usuarios que coincidan con tu búsqueda.</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
 
-        <div class="ag-pagination" id="userPagination" style="display:none;">
-            <button type="button" class="ag-btn ag-btn-outline ag-btn-sm" id="userPrevPage">
-                <i class="bi bi-chevron-left"></i> Anterior
-            </button>
-            <span class="ag-pagination-info" id="userPageInfo">Página 1 de 1</span>
-            <button type="button" class="ag-btn ag-btn-outline ag-btn-sm" id="userNextPage">
-                Siguiente <i class="bi bi-chevron-right"></i>
-            </button>
-        </div>
-    }
-</div>
+            <div class="ag-pagination" id="userPagination" style="display:none;">
+                <button type="button" class="ag-btn ag-btn-outline ag-btn-sm" id="userPrevPage">
+                    <i class="bi bi-chevron-left"></i> Anterior
+                </button>
+                <span class="ag-pagination-info" id="userPageInfo">Página 1 de 1</span>
+                <button type="button" class="ag-btn ag-btn-outline ag-btn-sm" id="userNextPage">
+                    Siguiente <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        }
+    </div>
 
-@section Scripts {
-    <script>
+    @section Scripts {
+        <script>
         (function () {
             function renderVolumeChart(canvasId, names, counts, percentages, color) {
                 var canvas = document.getElementById(canvasId);
@@ -334,5 +336,5 @@
 
             render();
         })();
-    </script>
-}
+        </script>
+    }
