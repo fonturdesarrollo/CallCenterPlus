@@ -317,6 +317,10 @@ a { color: inherit; }
     font-weight: 500;
 }
 
+/* reCAPTCHA (shown on the portal login after repeated failed attempts) */
+.cc-captcha-hint { font-size: .8rem; color: var(--cc-text-muted); margin: 0 0 8px; }
+.cc-captcha { display: flex; justify-content: center; }
+
 .cc-input.input-validation-error, .cc-textarea.input-validation-error {
     border-color: #d9364f;
     background: #fff6f7;

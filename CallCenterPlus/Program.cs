@@ -28,6 +28,10 @@ builder.Services.AddScoped<ITickets, Tickets>();
 builder.Services.AddScoped<IGeography, Geography>();
 builder.Services.AddScoped<ISecurity, Security>();
 builder.Services.AddScoped<ClientInfoService>();
+builder.Services.Configure<ReCaptchaOptions>(builder.Configuration.GetSection(ReCaptchaOptions.SectionName));
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<IReCaptchaVerifier, ReCaptchaVerifier>(client => client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<EmployeeLoginAttempts>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSignalR();
 

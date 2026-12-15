@@ -2,6 +2,7 @@
 using CallCenterPlus.Extensions;
 using CallCenterPlus.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace CallCenterPlus.Controllers;
 
@@ -12,12 +13,19 @@ public class AccountController : Controller
     private readonly IEmployees _employees;
     private readonly ISecurity _security;
     private readonly ILogger<AccountController> _logger;
+    private readonly EmployeeLoginAttempts _loginAttempts;
+    private readonly IReCaptchaVerifier _reCaptcha;
+    private readonly ReCaptchaOptions _reCaptchaOptions;
 
-    public AccountController(IEmployees employees, ISecurity security, ILogger<AccountController> logger)
+    public AccountController(IEmployees employees, ISecurity security, ILogger<AccountController> logger,
+        EmployeeLoginAttempts loginAttempts, IReCaptchaVerifier reCaptcha, IOptions<ReCaptchaOptions> reCaptchaOptions)
     {
         _employees = employees;
         _security = security;
         _logger = logger;
+        _loginAttempts = loginAttempts;
+        _reCaptcha = reCaptcha;
+        _reCaptchaOptions = reCaptchaOptions.Value;
     }
 
     [HttpGet]
@@ -28,16 +36,30 @@ public class AccountController : Controller
             return RedirectToAction("Start", "Request");
         }
 
-        return View(new LoginViewModel());
+        return LoginView(new LoginViewModel());
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Login(LoginViewModel model)
+    public async Task<IActionResult> Login(LoginViewModel model)
     {
         if (!ModelState.IsValid)
         {
-            return View(model);
+            return LoginView(model);
+        }
+
+        // After too many wrong cédulas the captcha must be solved before the
+        // cédula is even looked up, so it can't be used to probe for valid ones.
+        if (_loginAttempts.IsCaptchaRequired(HttpContext))
+        {
+            var token = Request.Form["g-recaptcha-response"].ToString();
+            var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            if (!await _reCaptcha.VerifyAsync(token, remoteIp, HttpContext.RequestAborted))
+            {
+                ModelState.AddModelError(string.Empty,
+                    "Por seguridad, confirma que no eres un robot marcando la casilla de verificación.");
+                return LoginView(model);
+            }
         }
 
         var digitsOnly = new string(model.NationalId.Where(char.IsDigit).ToArray());
@@ -45,7 +67,7 @@ public class AccountController : Controller
         {
             ModelState.AddModelError(nameof(LoginViewModel.NationalId),
                 "El número de cédula ingresado no es válido.");
-            return View(model);
+            return LoginView(model);
         }
 
         Employee? employee;
@@ -58,11 +80,13 @@ public class AccountController : Controller
             _logger.LogError(ex, "Error al validar la cédula {EmployeeIdNumber} (Employees.GetByEmployeeIdNumber)", employeeIdNumber);
             ModelState.AddModelError(string.Empty,
                 "Ocurrió un error al validar tu cédula. Intenta nuevamente en unos minutos.");
-            return View(model);
+            return LoginView(model);
         }
 
         if (employee is null || employee.EmployeeId == 0)
         {
+            _loginAttempts.RegisterFailure(HttpContext);
+
             try
             {
                 _security.AddFailedEmployeeLoginAttempt(employeeIdNumber.ToString());
@@ -77,12 +101,23 @@ public class AccountController : Controller
                 "Este número de cédula no está registrado a un empleado de FONTUR. Si aún no tiene carnet o no es empleado, " +
                 "por favor diríjase a la Gerencia de Recursos Humanos para aclarar su estatus. No coloque el número de cédula " +
                 "de alguien más; cualquier movimiento quedará registrado y podría ser susceptible a investigación.");
-            return View(model);
+            return LoginView(model);
         }
 
+        _loginAttempts.Reset(HttpContext);
         HttpContext.Session.SetObject(SessionEmployeeKey, employee);
 
         return RedirectToAction("Start", "Request");
+    }
+
+    private IActionResult LoginView(LoginViewModel model)
+    {
+        if (_loginAttempts.IsCaptchaRequired(HttpContext))
+        {
+            ViewData["ReCaptchaSiteKey"] = _reCaptchaOptions.SiteKey;
+        }
+
+        return View("Login", model);
     }
 
     public IActionResult Logout()

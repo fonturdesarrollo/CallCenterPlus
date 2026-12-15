@@ -1,6 +1,7 @@
 @model CallCenterPlus.Models.LoginViewModel
 @{
     ViewData["Title"] = "Ingresar";
+    var reCaptchaSiteKey = ViewData["ReCaptchaSiteKey"] as string;
 }
 
 <div class="cc-login-page">
@@ -24,6 +25,14 @@
                     <span asp-validation-for="NationalId" class="cc-error"></span>
                 </div>
 
+                @if (!string.IsNullOrEmpty(reCaptchaSiteKey))
+                {
+                    <div class="cc-field">
+                        <p class="cc-captcha-hint">Detectamos varios intentos fallidos. Por seguridad, confirma que no eres un robot.</p>
+                        <div class="g-recaptcha cc-captcha" data-sitekey="@reCaptchaSiteKey"></div>
+                    </div>
+                }
+
                 <button type="submit" class="cc-btn cc-btn-primary cc-btn-full">
                     Ingresar <i class="bi bi-arrow-right"></i>
                 </button>
@@ -38,6 +47,10 @@
 </div>
 
 @section Scripts {
+    @if (!string.IsNullOrEmpty(reCaptchaSiteKey))
+    {
+        <script src="https://www.google.com/recaptcha/api.js?hl=es" async defer></script>
+    }
     <script>
         (function () {
             var input = document.getElementById('nationalIdInput');
