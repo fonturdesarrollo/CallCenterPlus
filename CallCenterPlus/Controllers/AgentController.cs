@@ -503,7 +503,15 @@ public class AgentController : Controller
 
         var newStatusName = ResolveStatusName(input.StatusId, statuses);
 
-        var observaciones = (input.StatusId == 3 || input.StatusId == 4) ? input.Observaciones?.Trim() : null;
+        // Browsers count a line break as one character for maxlength but submit
+        // it as \r\n, so normalize it to keep both limits equivalent.
+        var observaciones = (input.StatusId == 3 || input.StatusId == 4) ? input.Observaciones?.Replace("\r\n", "\n").Trim() : null;
+        if (observaciones?.Length > TicketMovementInputModel.ObservacionesMaxLength)
+        {
+            TempData[TempDataErrorKey] = $"Las observaciones no pueden superar los {TicketMovementInputModel.ObservacionesMaxLength} caracteres.";
+            return RedirectToAction("TicketDetail", new { id = input.TicketId, view });
+        }
+
         var minutos = input.StatusId == 4 ? input.Minutos : null;
 
         var description = BuildProcessDescription(
