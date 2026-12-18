@@ -22,15 +22,31 @@ public class RequestController : Controller
     private readonly ITickets _tickets;
     private readonly ISecurity _security;
     private readonly IHubContext<TicketsHub> _ticketsHub;
+    private readonly ITicketNotifier _ticketNotifier;
     private readonly ILogger<RequestController> _logger;
 
-    public RequestController(IServiceAreas serviceAreas, ITickets tickets, ISecurity security, IHubContext<TicketsHub> ticketsHub, ILogger<RequestController> logger)
+    public RequestController(IServiceAreas serviceAreas, ITickets tickets, ISecurity security, IHubContext<TicketsHub> ticketsHub, ITicketNotifier ticketNotifier, ILogger<RequestController> logger)
     {
         _serviceAreas = serviceAreas;
         _tickets = tickets;
         _security = security;
         _ticketsHub = ticketsHub;
+        _ticketNotifier = ticketNotifier;
         _logger = logger;
+    }
+
+    // Tells agents outside the panel (Telegram group) that a ticket entered the queue.
+    private void NotifyAgents(string ticketNumber, string? requesterName, int phone, string? managementName, string? note, bool reopened)
+    {
+        _ticketNotifier.NotifyTicketQueued(new TicketQueuedNotification(
+            TicketNumber: ticketNumber,
+            RequesterName: requesterName,
+            Phone: phone > 0 ? phone.ToString() : null,
+            ManagementName: managementName,
+            Note: note,
+            Reopened: reopened,
+            LoginPath: Url.Action("Login", "AgentAccount") ?? "/AgentAccount",
+            RequestBaseUrl: $"{Request.Scheme}://{Request.Host}"));
     }
 
     public override void OnActionExecuting(ActionExecutingContext context)
@@ -264,6 +280,8 @@ public class RequestController : Controller
         {
             _logger.LogError(ex, "Error al notificar por SignalR el nuevo ticket {TicketId}", newTicketId);
         }
+
+        NotifyAgents(ticketNumber, employee.EmployeeName, extension, employee.ManagementName, pending.Description, reopened: false);
 
         return RedirectToAction("Confirmation", new { number = ticketNumber });
     }
@@ -559,6 +577,8 @@ public class RequestController : Controller
         {
             _logger.LogError(ex, "Error al notificar por SignalR la reapertura del ticket {TicketId}", model.TicketId);
         }
+
+        NotifyAgents($"TCK-{ticket.TicketStartDate:yyyy}-{model.TicketId:000000}", CurrentEmployee.EmployeeName, ticket.EmployeePhone, ticket.ManagementName, observaciones, reopened: true);
 
         return RedirectToAction("TicketDetail", new { id = model.TicketId });
     }

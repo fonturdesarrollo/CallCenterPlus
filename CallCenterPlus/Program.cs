@@ -35,6 +35,12 @@ builder.Services.AddSingleton<EmployeeLoginAttempts>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSignalR();
 
+builder.Services.Configure<TelegramOptions>(builder.Configuration.GetSection(TelegramOptions.SectionName));
+builder.Services.AddHttpClient(TelegramTicketNotifier.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<TelegramTicketNotifier>();
+builder.Services.AddSingleton<ITicketNotifier>(sp => sp.GetRequiredService<TelegramTicketNotifier>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<TelegramTicketNotifier>());
+
 builder.Services.AddDataProtection()
 	.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys")));
 
