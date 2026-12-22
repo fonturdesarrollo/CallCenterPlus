@@ -543,6 +543,20 @@ select.ag-input {
     padding-right: 32px;
 }
 
+/* Status combo in the "Finalizados" table (full-status users only). */
+.ag-status-select {
+    width: auto;
+    min-width: 170px;
+    padding: 6px 30px 6px 10px;
+    font-size: .8rem;
+    background-position: right 10px center;
+    transition: border-color .2s, box-shadow .2s;
+}
+.ag-status-select.is-saved {
+    border-color: var(--ag-success, #2eb85c);
+    box-shadow: 0 0 0 3px rgba(46, 184, 92, .2);
+}
+
 .ag-form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;

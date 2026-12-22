@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Solicitudes";
     var currentView = ViewBag.CurrentView as string ?? "queue";
+    var canEditEndedStatus = ViewBag.CanEditEndedStatus == true;
+    var endedStatusOptions = new[] { (3, "Técnico trabajando"), (4, "Finalizado técnico"), (5, "Finalizado") };
 
     string BadgeClass(string status) => status switch
     {
@@ -70,6 +72,11 @@
             <input type="text" id="requestsSearchInput" class="ag-input" placeholder="Buscar por empleado, tipo, comentarios, fecha o estado..." />
         </div>
 
+        if (canEditEndedStatus)
+        {
+            <form id="endedStatusForm" style="display:none;">@Html.AntiForgeryToken()</form>
+        }
+
         var showTechnician = currentView != "queue";
         var columnCount = showTechnician ? 7 : 6;
         <div class="ag-table-wrap">
@@ -104,7 +111,21 @@
                             <td class="ag-col-compact" title="@request.RequestTypeName">@request.RequestTypeName</td>
                             <td class="ag-table-remarks ag-col-compact" title="@request.TicketRemarks">@request.TicketRemarks</td>
                             <td>@request.CreatedAt.ToString("dd/MM/yyyy hh:mm tt")</td>
-                            <td><span class="ag-badge @BadgeClass(request.Status)">@request.Status</span></td>
+                            @if (canEditEndedStatus && endedStatusOptions.Any(o => o.Item1 == request.StatusId))
+                            {
+                                <td>
+                                    <select class="ag-input ag-status-select" data-ticket-id="@request.TicketId" data-current="@request.StatusId" aria-label="Estatus del ticket #@request.TicketId">
+                                        @foreach (var (id, label) in endedStatusOptions)
+                                        {
+                                            <option value="@id" selected="@(id == request.StatusId)">@label</option>
+                                        }
+                                    </select>
+                                </td>
+                            }
+                            else
+                            {
+                                <td><span class="ag-badge @BadgeClass(request.Status)">@request.Status</span></td>
+                            }
                             @if (showTechnician)
                             {
                                 <td>@request.Technician</td>
@@ -241,12 +262,22 @@
             var allRows = Array.prototype.slice.call(tableBody.querySelectorAll('tr'))
                 .filter(function (row) { return row !== noMatchRow; });
 
+            // A status combo's textContent holds every option; search only
+            // the one that is selected.
+            function rowSearchText(row) {
+                var text = row.textContent;
+                Array.prototype.forEach.call(row.querySelectorAll('select'), function (select) {
+                    text = text.replace(select.textContent, ' ' + (select.selectedOptions[0] ? select.selectedOptions[0].text : '') + ' ');
+                });
+                return text.toLowerCase();
+            }
+
             function getMatchingRows() {
                 var term = searchInput ? searchInput.value.trim().toLowerCase() : '';
                 if (!term) return allRows;
 
                 return allRows.filter(function (row) {
-                    return row.textContent.toLowerCase().indexOf(term) !== -1;
+                    return rowSearchText(row).indexOf(term) !== -1;
                 });
             }
 
@@ -301,6 +332,69 @@
             render();
         })();
     </script>
+
+    @if (canEditEndedStatus)
+    {
+        <script>
+            (function () {
+                var tableBody = document.getElementById('requestsTableBody');
+                var form = document.getElementById('endedStatusForm');
+                if (!tableBody || !form) return;
+
+                var updateUrl = '@Url.Action("UpdateEndedStatus", "Agent")';
+                var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+
+                tableBody.addEventListener('change', function (e) {
+                    var select = e.target.closest('.ag-status-select');
+                    if (!select) return;
+
+                    var previous = select.getAttribute('data-current');
+                    var label = select.selectedOptions[0].text;
+                    var ticketId = select.getAttribute('data-ticket-id');
+
+                    if (!window.confirm('¿Cambiar el estatus del ticket #' + ticketId + ' a "' + label + '"?')) {
+                        select.value = previous;
+                        return;
+                    }
+
+                    var data = new FormData();
+                    data.append('__RequestVerificationToken', token);
+                    data.append('ticketId', ticketId);
+                    data.append('statusId', select.value);
+
+                    select.disabled = true;
+                    fetch(updateUrl, { method: 'POST', body: data, credentials: 'same-origin' })
+                        .then(function (res) {
+                            // Session expired: the controller redirects to the login page.
+                            if (res.redirected) {
+                                window.location.reload();
+                                return null;
+                            }
+                            return res.json().catch(function () { return {}; }).then(function (body) {
+                                if (!res.ok) throw new Error(body.message || 'HTTP ' + res.status);
+                                return body;
+                            });
+                        })
+                        .then(function (body) {
+                            if (!body) return;
+                            select.setAttribute('data-current', String(body.statusId));
+                            select.classList.add('is-saved');
+                            setTimeout(function () { select.classList.remove('is-saved'); }, 1500);
+                        })
+                        .catch(function (err) {
+                            console.error('No se pudo actualizar el estatus del ticket.', err);
+                            select.value = previous;
+                            window.alert(err.message && err.message.indexOf('HTTP') !== 0
+                                ? err.message
+                                : 'No se pudo actualizar el estatus. Intenta de nuevo.');
+                        })
+                        .finally(function () {
+                            select.disabled = false;
+                        });
+                });
+            })();
+        </script>
+    }
 
     @if (currentView == "queue")
     {

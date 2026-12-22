@@ -16,6 +16,10 @@ public class AgentController : Controller
     private const int AdminGroupId = 1;
     private const int AllStatusesModuleId = 2; // SecurityModule "Todos los estatus"
 
+    // Statuses a full-status user can switch a ticket to straight from the
+    // "Finalizados" table (Técnico trabajando, Finalizado técnico, Finalizado).
+    public static readonly int[] EndedTableStatusIds = { 3, 4, 5 };
+
     private readonly IServiceAreas _serviceAreas;
     private readonly ITickets _tickets;
     private readonly ISecurity _security;
@@ -50,8 +54,10 @@ public class AgentController : Controller
     }
 
     // Shared by the "En cola" / "En atención" / "Finalizados" tabs on
-    // Requests — same mapping, different source query.
-    private List<PendingRequestRow> GetRequestRows(Func<List<TicketViewModel>> fetch, string fetchName, bool includeTechnician, out bool loadFailed)
+    // Requests — same mapping, different source query. newestFirst sorts by
+    // each ticket's latest movement (when it was finalized), falling back to
+    // its creation date; otherwise rows keep ticket-number order.
+    private List<PendingRequestRow> GetRequestRows(Func<List<TicketViewModel>> fetch, string fetchName, bool includeTechnician, out bool loadFailed, bool newestFirst = false)
     {
         loadFailed = false;
 
@@ -83,11 +89,16 @@ public class AgentController : Controller
         // ticket's latest movement — Ticket_Detail has no agent column of its
         // own, only TicketDetail_Detail does (via GetAllTicketDetails).
         Dictionary<int, string> technicianByTicketId = new();
-        if (includeTechnician)
+        Dictionary<int, DateTime> lastMovementByTicketId = new();
+        if (includeTechnician || newestFirst)
         {
             try
             {
-                technicianByTicketId = _tickets.GetAllTicketDetails()
+                var movements = _tickets.GetAllTicketDetails();
+                lastMovementByTicketId = movements
+                    .GroupBy(d => d.TicketId)
+                    .ToDictionary(g => g.Key, g => g.Max(d => d.TicketMovementDate));
+                technicianByTicketId = movements
                     .Where(d => !string.IsNullOrWhiteSpace(d.FullName))
                     .GroupBy(d => d.TicketId)
                     .ToDictionary(
@@ -101,7 +112,7 @@ public class AgentController : Controller
             }
         }
 
-        return tickets
+        var rows = tickets
             .Select(t =>
             {
                 categoryLookup.TryGetValue(t.ServiceAreaDetailId, out var detail);
@@ -114,12 +125,21 @@ public class AgentController : Controller
                     RequestTypeName = detail?.ServiceAreaDetailName ?? "No especificado",
                     TicketRemarks = string.IsNullOrWhiteSpace(t.TicketRemarks) ? "—" : t.TicketRemarks,
                     CreatedAt = t.TicketStartDate,
+                    StatusId = t.TicketStatusId,
                     Status = ResolveStatusLabel(t.TicketStatusId),
                     Technician = string.IsNullOrWhiteSpace(technician) ? "—" : technician,
                 };
-            })
-            .OrderBy(r => r.TicketId)
-            .ToList();
+            });
+
+        if (newestFirst)
+        {
+            return rows
+                .OrderByDescending(r => lastMovementByTicketId.TryGetValue(r.TicketId, out var last) ? last : r.CreatedAt)
+                .ThenByDescending(r => r.TicketId)
+                .ToList();
+        }
+
+        return rows.OrderBy(r => r.TicketId).ToList();
     }
 
     private static string ResolveStatusLabel(int statusId) => statusId switch
@@ -176,7 +196,7 @@ public class AgentController : Controller
                 rows = GetRequestRows(_tickets.GetByWithAgent, "GetByWithAgent", includeTechnician: true, out loadFailed);
                 break;
             case "ended":
-                rows = GetRequestRows(_tickets.GetByEnded, "GetByEnded", includeTechnician: true, out loadFailed);
+                rows = GetRequestRows(_tickets.GetByEnded, "GetByEnded", includeTechnician: true, out loadFailed, newestFirst: true);
                 break;
             default:
                 rows = GetRequestRows(_tickets.GetByInQueue, "GetByInQueue", includeTechnician: false, out loadFailed);
@@ -185,6 +205,8 @@ public class AgentController : Controller
 
         ViewBag.LoadFailed = loadFailed;
         ViewBag.CurrentView = normalizedView;
+        ViewBag.CanEditEndedStatus = normalizedView == "ended"
+            && HasFullStatusAccess(HttpContext.Session.GetObject<AgentUser>(SessionAgentKey));
         return View(rows);
     }
 
@@ -550,6 +572,100 @@ public class AgentController : Controller
         }
 
         return RedirectToAction("TicketDetail", new { id = input.TicketId, view });
+    }
+
+    // Status combo on the "Finalizados" table: records a new movement with the
+    // chosen status, keeping the ticket assigned to the same technician.
+    // Only users with "Todos los estatus" (or Admin) can do this.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequireModule("Solicitudes")]
+    public IActionResult UpdateEndedStatus(int ticketId, int statusId)
+    {
+        var currentAgent = HttpContext.Session.GetObject<AgentUser>(SessionAgentKey);
+        if (!HasFullStatusAccess(currentAgent))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "No tienes permiso para cambiar el estatus de este ticket." });
+        }
+
+        if (!EndedTableStatusIds.Contains(statusId))
+        {
+            return BadRequest(new { message = "El estatus seleccionado no es válido." });
+        }
+
+        TicketViewModel? ticket;
+        List<TicketDetail> movements;
+        List<SecurityUserViewModel> allUsers;
+        try
+        {
+            ticket = _tickets.GetById(ticketId).FirstOrDefault();
+            movements = _tickets.GetDetailByTicketId(ticketId).OrderByDescending(m => m.TicketMovementDate).ToList();
+            allUsers = _security.GetAllUsers();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al cargar el ticket {TicketId} antes de cambiar su estatus desde Finalizados", ticketId);
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "No se pudo cargar el ticket. Intenta de nuevo." });
+        }
+
+        if (ticket is null)
+        {
+            return NotFound(new { message = "El ticket ya no existe." });
+        }
+
+        var previousMovement = movements.FirstOrDefault();
+        var previousStatusId = previousMovement?.TicketStatusId ?? ticket.TicketStatusId;
+        if (previousStatusId == statusId)
+        {
+            return Json(new { statusId, status = ResolveStatusLabel(statusId) });
+        }
+
+        // Keep the technician already on the ticket; fall back to whoever is
+        // making the change if that name no longer matches a user.
+        var assignedAgentId = previousMovement is null ? 0 : ResolveAgentIdByName(previousMovement.FullName, allUsers);
+        var agentId = assignedAgentId > 0 ? assignedAgentId : currentAgent!.SecurityUserId;
+        var agentName = FormatDisplayName(allUsers.FirstOrDefault(u => u.SecurityUserId == agentId)?.FullName
+            ?? (agentId == currentAgent!.SecurityUserId ? currentAgent.FullName : null)) ?? "un agente";
+
+        var newStatusName = ResolveStatusLabel(statusId);
+        var description = BuildProcessDescription(
+            FormatDisplayName(currentAgent!.FullName) ?? "Un agente",
+            assignedAgentId > 0 ? assignedAgentId : null,
+            FormatDisplayName(previousMovement?.FullName),
+            agentId,
+            agentName,
+            previousStatusId,
+            statusId,
+            newStatusName,
+            observaciones: null,
+            minutos: null);
+
+        // Minutes stay 0 so the resolution-time report doesn't count the
+        // technician's work twice; the original finalization date is reused.
+        var detail = new TicketDetail
+        {
+            TicketDetailId = 0,
+            TicketId = ticketId,
+            SecurityUserId = agentId,
+            TicketDetailMinutesByTechnician = 0,
+            TicketDetailEndDateByTechnician = statusId == 4
+                ? movements.FirstOrDefault(m => m.TicketStatusId == 4)?.TicketDetailEndDateByTechnician ?? DateTime.Now
+                : null,
+            TicketStatusId = statusId,
+            TicketDetailProcessDescrption = description,
+        };
+
+        try
+        {
+            _tickets.AddOrEditTicketDetail(detail);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al cambiar el estatus del ticket {TicketId} a {StatusId} desde Finalizados", ticketId, statusId);
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "No se pudo actualizar el estatus. Intenta de nuevo." });
+        }
+
+        return Json(new { statusId, status = newStatusName });
     }
 
     // TicketDetail_Detail only exposes the technician's FullName, not their

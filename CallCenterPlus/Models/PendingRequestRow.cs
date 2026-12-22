@@ -8,6 +8,7 @@ public class PendingRequestRow
     public string RequestTypeName { get; set; } = string.Empty;
     public string TicketRemarks { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    public int StatusId { get; set; }
     public string Status { get; set; } = "En cola";
     public string Technician { get; set; } = "—";
 
