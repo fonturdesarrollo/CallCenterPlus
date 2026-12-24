@@ -164,9 +164,30 @@ public class ReportsController : Controller
         return View(model);
     }
 
+    // Minutes between two moments that fall on Monday to Friday; any part
+    // of the span on a Saturday or Sunday is skipped.
+    private static double WeekdayMinutesBetween(DateTime start, DateTime end)
+    {
+        double total = 0;
+        var cursor = start;
+        while (cursor < end)
+        {
+            var nextDay = cursor.Date.AddDays(1);
+            var segmentEnd = end < nextDay ? end : nextDay;
+            if (cursor.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+            {
+                total += (segmentEnd - cursor).TotalMinutes;
+            }
+            cursor = segmentEnd;
+        }
+
+        return total;
+    }
+
     // Measures, from the movement dates, how long each ticket took from its
-    // assignment to "Finalizado técnico" (calendar time, not working hours).
-    // The technician's typed "Minutos invertidos" is not used.
+    // assignment to "Finalizado técnico", leaving out Saturdays and Sundays
+    // (nights and holidays still count). The technician's typed
+    // "Minutos invertidos" is not used.
     [HttpGet]
     public IActionResult ResolutionTime()
     {
@@ -205,7 +226,7 @@ public class ReportsController : Controller
                     case EndedByTechnicianStatusId:
                         if (assignedAt is not null && !string.IsNullOrWhiteSpace(movement.FullName))
                         {
-                            var minutes = (int)Math.Round((movement.TicketMovementDate - assignedAt.Value).TotalMinutes);
+                            var minutes = (int)Math.Round(WeekdayMinutesBetween(assignedAt.Value, movement.TicketMovementDate));
                             resolved.Add((movement.FullName.Trim(), minutes));
                         }
                         assignedAt = null;
