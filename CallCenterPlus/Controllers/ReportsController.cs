@@ -14,6 +14,7 @@ public class ReportsController : Controller
 {
     private const string SessionAgentKey = "CurrentAgent";
     private const int EndedByTechnicianStatusId = 4; // "Finalizado técnico" — the movement that carries Minutos/Fecha de finalización.
+    private const int EndedStatusId = 5; // "Finalizado"
     private const int ReopenedStatusId = 1; // "En cola" — agents can never set this via SaveMovement (GetStatusForAgent/Supervisor both start at 2), so every status-1 movement is a reopen event.
 
     private readonly IServiceAreas _serviceAreas;
@@ -163,9 +164,9 @@ public class ReportsController : Controller
         return View(model);
     }
 
-    // Uses the "Minutos invertidos" the technician enters when marking a
-    // ticket "Finalizado técnico" — the only real duration the system
-    // captures per movement (see Views/Agent/TicketDetail.cshtml).
+    // Measures, from the movement dates, how long each ticket took from its
+    // assignment to "Finalizado técnico" (calendar time, not working hours).
+    // The technician's typed "Minutos invertidos" is not used.
     [HttpGet]
     public IActionResult ResolutionTime()
     {
@@ -183,21 +184,48 @@ public class ReportsController : Controller
             loadFailed = true;
         }
 
-        var resolved = details
-            .Where(d => d.TicketStatusId == EndedByTechnicianStatusId
-                && d.TicketDetailMinutesByTechnician > 0
-                && !string.IsNullOrWhiteSpace(d.FullName))
-            .ToList();
+        // A cycle starts at the first movement that assigns the ticket and
+        // ends at the movement that marks it "Finalizado técnico", credited to
+        // that movement's technician. Reopening (back to "En cola") or
+        // "Finalizado" closes the cycle, so a "Finalizado técnico" with no
+        // assignment before it in the same cycle (straight from the queue, or
+        // back from "Finalizado") is not measured.
+        var resolved = new List<(string AgentName, int Minutes)>();
+        foreach (var ticketMovements in details.GroupBy(d => d.TicketId))
+        {
+            DateTime? assignedAt = null;
+            foreach (var movement in ticketMovements.OrderBy(d => d.TicketMovementDate).ThenBy(d => d.TicketDetailId))
+            {
+                switch (movement.TicketStatusId)
+                {
+                    case ReopenedStatusId:
+                    case EndedStatusId:
+                        assignedAt = null;
+                        break;
+                    case EndedByTechnicianStatusId:
+                        if (assignedAt is not null && !string.IsNullOrWhiteSpace(movement.FullName))
+                        {
+                            var minutes = (int)Math.Round((movement.TicketMovementDate - assignedAt.Value).TotalMinutes);
+                            resolved.Add((movement.FullName.Trim(), minutes));
+                        }
+                        assignedAt = null;
+                        break;
+                    default:
+                        assignedAt ??= movement.TicketMovementDate;
+                        break;
+                }
+            }
+        }
 
         var byAgent = resolved
-            .GroupBy(d => d.FullName!.Trim())
+            .GroupBy(r => r.AgentName, StringComparer.OrdinalIgnoreCase)
             .Select(g => new AgentResolutionTime
             {
-                AgentName = g.Key,
+                AgentName = g.First().AgentName,
                 ResolvedCount = g.Count(),
-                AverageMinutes = (int)Math.Round(g.Average(d => d.TicketDetailMinutesByTechnician)),
-                MinMinutes = g.Min(d => d.TicketDetailMinutesByTechnician),
-                MaxMinutes = g.Max(d => d.TicketDetailMinutesByTechnician),
+                AverageMinutes = (int)Math.Round(g.Average(r => r.Minutes)),
+                MinMinutes = g.Min(r => r.Minutes),
+                MaxMinutes = g.Max(r => r.Minutes),
             })
             .OrderBy(a => a.AverageMinutes)
             .ThenBy(a => a.AgentName)
@@ -206,7 +234,7 @@ public class ReportsController : Controller
         var model = new AgentResolutionTimeViewModel
         {
             TotalResolved = resolved.Count,
-            OverallAverageMinutes = resolved.Count == 0 ? 0 : resolved.Average(d => d.TicketDetailMinutesByTechnician),
+            OverallAverageMinutes = resolved.Count == 0 ? 0 : resolved.Average(r => r.Minutes),
             ByAgent = byAgent,
         };
 

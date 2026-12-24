@@ -640,8 +640,10 @@ public class AgentController : Controller
             observaciones: null,
             minutos: null);
 
-        // Minutes stay 0 so the resolution-time report doesn't count the
-        // technician's work twice; the original finalization date is reused.
+        // Minutes stay 0 so the technician's typed time isn't duplicated; the
+        // original finalization date is reused. The resolution-time report
+        // doesn't measure a "Finalizado técnico" that comes back from
+        // "Finalizado" (no new assignment in between).
         var detail = new TicketDetail
         {
             TicketDetailId = 0,

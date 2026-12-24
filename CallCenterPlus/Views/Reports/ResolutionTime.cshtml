@@ -1,4 +1,5 @@
 @model CallCenterPlus.Models.AgentResolutionTimeViewModel
+@using CallCenterPlus.Models
 @{
     ViewData["Title"] = "Reportes";
 }
@@ -14,12 +15,12 @@
 <div class="ag-card">
     <div class="ag-metrics-row" style="grid-template-columns: repeat(3, 1fr); margin-top: 0;">
         <div class="ag-metric ag-metric-primary">
-            <div class="ag-metric-label">Tickets finalizados con tiempo registrado</div>
+            <div class="ag-metric-label">Tickets finalizados medidos</div>
             <div class="ag-metric-value">@Model.TotalResolved</div>
         </div>
         <div class="ag-metric ag-metric-info">
             <div class="ag-metric-label">Promedio general</div>
-            <div class="ag-metric-value">@Model.OverallAverageMinutes.ToString("0") min</div>
+            <div class="ag-metric-value">@AgentResolutionTimeViewModel.FormatDuration(Model.OverallAverageMinutes)</div>
         </div>
         <div class="ag-metric ag-metric-warning">
             <div class="ag-metric-label">Agente más rápido</div>
@@ -32,7 +33,7 @@
     <div class="ag-card-header">
         <div>
             <h2>Tiempo promedio de resolución por agente</h2>
-            <p>Minutos invertidos, según lo registrado al finalizar cada ticket</p>
+            <p>Tiempo desde que se asignó cada ticket hasta que pasó a Finalizado técnico</p>
         </div>
     </div>
 
@@ -40,7 +41,7 @@
     {
         <div class="ag-empty-state">
             <i class="bi bi-bar-chart"></i>
-            <p>Todavía no hay tickets finalizados con minutos registrados.</p>
+            <p>Todavía no hay tickets asignados que hayan pasado a Finalizado técnico.</p>
         </div>
     }
     else
@@ -66,9 +67,9 @@
                         <tr>
                             <td>@agent.AgentName</td>
                             <td>@agent.ResolvedCount</td>
-                            <td>@agent.AverageMinutes min</td>
-                            <td>@agent.MinMinutes min</td>
-                            <td>@agent.MaxMinutes min</td>
+                            <td>@AgentResolutionTimeViewModel.FormatDuration(agent.AverageMinutes)</td>
+                            <td>@AgentResolutionTimeViewModel.FormatDuration(agent.MinMinutes)</td>
+                            <td>@AgentResolutionTimeViewModel.FormatDuration(agent.MaxMinutes)</td>
                         </tr>
                     }
                 </tbody>
@@ -86,6 +87,18 @@
             var labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByAgent.Select(a => a.AgentName)));
             var averages = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByAgent.Select(a => a.AverageMinutes)));
             var counts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ByAgent.Select(a => a.ResolvedCount)));
+
+            // Same format as AgentResolutionTimeViewModel.FormatDuration.
+            function formatDuration(minutes) {
+                var total = Math.round(minutes);
+                if (total < 60) return total + ' min';
+                if (total < 1440) {
+                    var rest = total % 60;
+                    return Math.floor(total / 60) + ' h' + (rest ? ' ' + rest + ' min' : '');
+                }
+                var hours = Math.floor((total % 1440) / 60);
+                return Math.floor(total / 1440) + ' d' + (hours ? ' ' + hours + ' h' : '');
+            }
 
             var ctx = canvas.getContext('2d');
             new Chart(ctx, {
@@ -108,13 +121,13 @@
                         tooltip: {
                             callbacks: {
                                 label: function (item) {
-                                    return item.parsed.x + ' min promedio (' + counts[item.dataIndex] + ' tickets)';
+                                    return formatDuration(item.parsed.x) + ' promedio (' + counts[item.dataIndex] + ' tickets)';
                                 },
                             },
                         },
                     },
                     scales: {
-                        x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eceff2' } },
+                        x: { beginAtZero: true, ticks: { precision: 0, callback: function (value) { return formatDuration(value); } }, grid: { color: '#eceff2' } },
                         y: { grid: { display: false } },
                     },
                 },
