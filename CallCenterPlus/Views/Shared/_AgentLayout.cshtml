@@ -184,7 +184,11 @@
                             <a class="ag-nav-subitem @(currentAction == "AddGroupModule" ? "active" : "")" asp-controller="Security" asp-action="AddGroupModule">
                                 <i class="bi bi-diagram-3"></i> <span>Agregar módulo a grupo</span>
                             </a>
-
+                        }
+                        @* "Horario laboral" module, matched by name (its id differs
+                           between databases) — same rule as SettingsController. *@
+                        @if (HasModule(CallCenterPlus.Controllers.SettingsController.WorkScheduleModuleName))
+                        {
                             <div class="ag-nav-subsection">Reportes</div>
                             <a class="ag-nav-subitem @(currentController == "Settings" && currentAction == "WorkSchedule" ? "active" : "")" asp-controller="Settings" asp-action="WorkSchedule">
                                 <i class="bi bi-clock"></i> <span>Horario laboral</span>

@@ -1,6 +1,16 @@
 -- Horario laboral usado por el reporte "Tiempos de resolución por agente".
 -- Se edita desde Ajustes > Horario laboral. Ejecutar una vez por base de
 -- datos; se puede volver a ejecutar sin perder la configuración guardada.
+--
+-- Acceso: administradores y grupos con el módulo "Horario laboral" (se crea
+-- abajo si no existe; asígnalo a los grupos en Ajustes > Agregar módulo a grupo).
+
+IF NOT EXISTS (SELECT 1 FROM dbo.SecurityModule WHERE SecurityModuleName = 'Horario laboral')
+BEGIN
+	INSERT INTO dbo.SecurityModule (SecurityModuleName, SecurityModuleDescription)
+	VALUES ('Horario laboral', 'Tiene permiso de ajustar los horarios y dias laborales');
+END
+GO
 
 IF OBJECT_ID('dbo.WorkSchedule', 'U') IS NULL
 BEGIN

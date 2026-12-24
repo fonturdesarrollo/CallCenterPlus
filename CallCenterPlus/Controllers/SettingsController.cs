@@ -7,11 +7,14 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace CallCenterPlus.Controllers;
 
-// General settings under Ajustes. Admin-only, like groups and modules: there
-// is no SecurityModule to grant it to other groups yet.
-[AdminOnly]
+// General settings under Ajustes. Admins always have access; other groups
+// need the "Horario laboral" SecurityModule, matched by name because its id
+// differs between databases.
+[RequireModule(WorkScheduleModuleName)]
 public class SettingsController : Controller
 {
+    public const string WorkScheduleModuleName = "Horario laboral";
+
     private const string SessionAgentKey = "CurrentAgent";
     private const string TempDataSuccessKey = "SettingsSuccessMessage";
 
