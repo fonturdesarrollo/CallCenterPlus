@@ -5,7 +5,7 @@ using System.Data;
 
 namespace CallCenterPlus.Core
 {
-	// Single-row WorkSchedule table (see sql/WorkSchedule.sql).
+	// Single-row WorkSchedule table (see sql/002_WorkSchedule.sql).
 	public class WorkSchedules : IWorkSchedules
 	{
 		private readonly ISqlConnectionFactory _connectionFactory;

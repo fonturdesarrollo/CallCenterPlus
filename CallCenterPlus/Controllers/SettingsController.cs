@@ -61,7 +61,7 @@ public class SettingsController : Controller
         {
             _logger.LogError(ex, "Error al obtener el horario laboral (WorkSchedules.Get)");
             schedule = Models.WorkSchedule.Default;
-            ViewBag.SubmitError = "No pudimos cargar el horario guardado; se muestra el horario predeterminado. Verifica que el script sql/WorkSchedule.sql se haya ejecutado en la base de datos.";
+            ViewBag.SubmitError = "No pudimos cargar el horario guardado; se muestra el horario predeterminado. Verifica que el script sql/002_WorkSchedule.sql se haya ejecutado en la base de datos.";
         }
 
         if (TempData[TempDataSuccessKey] is string successMessage)
