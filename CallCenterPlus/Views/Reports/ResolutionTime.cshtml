@@ -33,7 +33,7 @@
     <div class="ag-card-header">
         <div>
             <h2>Tiempo promedio de resolución por agente</h2>
-            <p>Tiempo desde que se asignó cada ticket hasta que pasó a Finalizado técnico, sin contar sábados ni domingos</p>
+            <p>Tiempo desde que se asignó cada ticket hasta que pasó a Finalizado técnico, en horario laboral (lunes a viernes, 8:00 a 17:00)</p>
         </div>
     </div>
 
@@ -92,12 +92,8 @@
             function formatDuration(minutes) {
                 var total = Math.round(minutes);
                 if (total < 60) return total + ' min';
-                if (total < 1440) {
-                    var rest = total % 60;
-                    return Math.floor(total / 60) + ' h' + (rest ? ' ' + rest + ' min' : '');
-                }
-                var hours = Math.floor((total % 1440) / 60);
-                return Math.floor(total / 1440) + ' d' + (hours ? ' ' + hours + ' h' : '');
+                var rest = total % 60;
+                return Math.floor(total / 60) + ' h' + (rest ? ' ' + rest + ' min' : '');
             }
 
             var ctx = canvas.getContext('2d');

@@ -6,7 +6,8 @@ public class AgentResolutionTimeViewModel
     public double OverallAverageMinutes { get; set; }
     public List<AgentResolutionTime> ByAgent { get; set; } = new();
 
-    // Minutes as "45 min", "3 h 20 min" or "2 d 5 h".
+    // Working minutes as "45 min" or "12 h 20 min". No days: a working day
+    // is 9 hours, so "1 d" would be ambiguous.
     public static string FormatDuration(double minutes)
     {
         var total = (int)Math.Round(minutes);
@@ -15,14 +16,8 @@ public class AgentResolutionTimeViewModel
             return $"{total} min";
         }
 
-        if (total < 1440)
-        {
-            var rest = total % 60;
-            return rest == 0 ? $"{total / 60} h" : $"{total / 60} h {rest} min";
-        }
-
-        var hours = total % 1440 / 60;
-        return hours == 0 ? $"{total / 1440} d" : $"{total / 1440} d {hours} h";
+        var rest = total % 60;
+        return rest == 0 ? $"{total / 60} h" : $"{total / 60} h {rest} min";
     }
 }
 
