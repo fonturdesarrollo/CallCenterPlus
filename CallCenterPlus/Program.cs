@@ -27,6 +27,7 @@ builder.Services.AddScoped<IServiceAreas, ServiceAreas>();
 builder.Services.AddScoped<ITickets, Tickets>();
 builder.Services.AddScoped<IGeography, Geography>();
 builder.Services.AddScoped<ISecurity, Security>();
+builder.Services.AddScoped<IWorkSchedules, WorkSchedules>();
 builder.Services.AddScoped<ClientInfoService>();
 builder.Services.Configure<ReCaptchaOptions>(builder.Configuration.GetSection(ReCaptchaOptions.SectionName));
 builder.Services.AddMemoryCache();

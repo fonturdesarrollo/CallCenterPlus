@@ -25,6 +25,13 @@ namespace CallCenterPlus.Core
 		public string? Encrypt(string plainText);
 	}
 
+	public interface IWorkSchedules
+	{
+		// Null when the table has no row yet.
+		public WorkSchedule? Get();
+		public void Save(WorkSchedule schedule);
+	}
+
 	public interface IEmployees
 	{
 		public  Employee GetByEmployeeIdNumber(int employeeIdNumber);

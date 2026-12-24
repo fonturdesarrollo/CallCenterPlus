@@ -1057,3 +1057,28 @@ textarea.ag-input { min-height: 90px; resize: vertical; }
 .ag-timeline-date { font-size: .72rem; color: var(--ag-text-muted); margin-left: 8px; font-weight: 500; }
 .ag-timeline-text { font-size: .84rem; margin: 4px 0 0; color: var(--ag-text); }
 .ag-timeline-meta { font-size: .76rem; color: var(--ag-text-muted); margin-top: 4px; }
+
+/* Día laborable picker (Ajustes > Horario laboral). */
+.ag-day-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ag-day-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 7px 12px;
+    border: 1px solid var(--ag-border);
+    border-radius: 8px;
+    font-size: .85rem;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+}
+.ag-day-option:has(input:checked) {
+    border-color: var(--ag-primary);
+    background: rgba(75, 63, 214, .08);
+}
+.ag-day-option input { accent-color: var(--ag-primary); }

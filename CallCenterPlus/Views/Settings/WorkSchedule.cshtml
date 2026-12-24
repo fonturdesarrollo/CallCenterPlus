@@ -1,0 +1,68 @@
+@model CallCenterPlus.Models.WorkSchedule
+@using CallCenterPlus.Models
+@{
+    ViewData["Title"] = "Horario laboral";
+}
+
+<div class="ag-card ag-card-narrow">
+    <div class="ag-card-header">
+        <div>
+            <h2>Horario laboral</h2>
+            <p>El reporte de tiempos de resolución solo cuenta el tiempo dentro de este horario</p>
+        </div>
+    </div>
+
+    @if (ViewBag.SuccessMessage is not null)
+    {
+        <div class="ag-alert-success">
+            <i class="bi bi-check-circle"></i>
+            <span>@ViewBag.SuccessMessage</span>
+        </div>
+    }
+
+    @if (ViewBag.SubmitError is not null)
+    {
+        <div class="ag-alert-warning">
+            <i class="bi bi-exclamation-triangle"></i>
+            <span>@ViewBag.SubmitError</span>
+        </div>
+    }
+
+    <form asp-controller="Settings" asp-action="WorkSchedule" method="post" id="workScheduleForm">
+        @Html.AntiForgeryToken()
+
+        <div class="ag-form-grid">
+            <div class="ag-field">
+                <label for="StartTime">Hora de inicio</label>
+                <input type="time" id="StartTime" name="StartTime" class="ag-input" value="@Model.StartTime.ToString(@"hh\:mm")" required />
+            </div>
+
+            <div class="ag-field">
+                <label for="EndTime">Hora de fin</label>
+                <input type="time" id="EndTime" name="EndTime" class="ag-input" value="@Model.EndTime.ToString(@"hh\:mm")" required />
+                <span asp-validation-for="EndTime" class="ag-error"></span>
+            </div>
+
+            <div class="ag-field ag-form-grid-full">
+                <label>Días laborables</label>
+                <div class="ag-day-picker">
+                    @foreach (var day in WorkSchedule.WeekOrder)
+                    {
+                        var dayName = WorkSchedule.DayName(day);
+                        <label class="ag-day-option">
+                            <input type="checkbox" name="WorkingDays" value="@((int)day)" checked="@Model.IsWorkingDay(day)" />
+                            <span>@(char.ToUpper(dayName[0]) + dayName[1..])</span>
+                        </label>
+                    }
+                </div>
+                <span asp-validation-for="WorkingDays" class="ag-error"></span>
+            </div>
+        </div>
+
+        <div class="ag-form-actions">
+            <button type="submit" class="ag-btn ag-btn-primary">
+                <i class="bi bi-check-lg"></i> Guardar horario
+            </button>
+        </div>
+    </form>
+</div>

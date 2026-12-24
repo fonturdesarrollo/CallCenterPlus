@@ -5,7 +5,8 @@
     var agent = Context.Session.GetObject<AgentUser>("CurrentAgent");
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-    var isOnSecurityPage = string.Equals(currentController, "Security", StringComparison.OrdinalIgnoreCase);
+    var isOnSecurityPage = string.Equals(currentController, "Security", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(currentController, "Settings", StringComparison.OrdinalIgnoreCase);
     var isOnRequestsMenu = (string.Equals(currentController, "Agent", StringComparison.OrdinalIgnoreCase)
             && (currentAction == "Requests" || currentAction == "TicketDetail"))
         || string.Equals(currentController, "Request", StringComparison.OrdinalIgnoreCase);
@@ -182,6 +183,11 @@
                             </a>
                             <a class="ag-nav-subitem @(currentAction == "AddGroupModule" ? "active" : "")" asp-controller="Security" asp-action="AddGroupModule">
                                 <i class="bi bi-diagram-3"></i> <span>Agregar módulo a grupo</span>
+                            </a>
+
+                            <div class="ag-nav-subsection">Reportes</div>
+                            <a class="ag-nav-subitem @(currentController == "Settings" && currentAction == "WorkSchedule" ? "active" : "")" asp-controller="Settings" asp-action="WorkSchedule">
+                                <i class="bi bi-clock"></i> <span>Horario laboral</span>
                             </a>
                         }
                     </div>

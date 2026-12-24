@@ -7,7 +7,7 @@ public class AgentResolutionTimeViewModel
     public List<AgentResolutionTime> ByAgent { get; set; } = new();
 
     // Working minutes as "45 min" or "12 h 20 min". No days: a working day
-    // is 9 hours, so "1 d" would be ambiguous.
+    // is shorter than 24 hours, so "1 d" would be ambiguous.
     public static string FormatDuration(double minutes)
     {
         var total = (int)Math.Round(minutes);

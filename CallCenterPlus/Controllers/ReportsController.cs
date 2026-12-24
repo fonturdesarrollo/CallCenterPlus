@@ -14,21 +14,21 @@ public class ReportsController : Controller
 {
     private const string SessionAgentKey = "CurrentAgent";
     private const int EndedByTechnicianStatusId = 4; // "Finalizado técnico" — the movement that carries Minutos/Fecha de finalización.
-    private static readonly TimeSpan WorkdayStart = TimeSpan.FromHours(8);
-    private static readonly TimeSpan WorkdayEnd = TimeSpan.FromHours(17);
     private const int EndedStatusId = 5; // "Finalizado"
     private const int ReopenedStatusId = 1; // "En cola" — agents can never set this via SaveMovement (GetStatusForAgent/Supervisor both start at 2), so every status-1 movement is a reopen event.
 
     private readonly IServiceAreas _serviceAreas;
     private readonly ITickets _tickets;
     private readonly ISecurity _security;
+    private readonly IWorkSchedules _workSchedules;
     private readonly ILogger<ReportsController> _logger;
 
-    public ReportsController(IServiceAreas serviceAreas, ITickets tickets, ISecurity security, ILogger<ReportsController> logger)
+    public ReportsController(IServiceAreas serviceAreas, ITickets tickets, ISecurity security, IWorkSchedules workSchedules, ILogger<ReportsController> logger)
     {
         _serviceAreas = serviceAreas;
         _tickets = tickets;
         _security = security;
+        _workSchedules = workSchedules;
         _logger = logger;
     }
 
@@ -166,21 +166,21 @@ public class ReportsController : Controller
         return View(model);
     }
 
-    // Minutes between two moments that fall inside working hours: Monday to
-    // Friday, 8:00 to 17:00. Nights, weekends and anything outside that
-    // window are skipped.
-    private static double WorkingMinutesBetween(DateTime start, DateTime end)
+    // Minutes between two moments that fall inside the working hours set in
+    // Ajustes > Horario laboral. Nights, non-working days and anything outside
+    // that window are skipped.
+    private static double WorkingMinutesBetween(DateTime start, DateTime end, WorkSchedule schedule)
     {
         double total = 0;
         for (var day = start.Date; day <= end.Date; day = day.AddDays(1))
         {
-            if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            if (!schedule.IsWorkingDay(day.DayOfWeek))
             {
                 continue;
             }
 
-            var from = start > day + WorkdayStart ? start : day + WorkdayStart;
-            var to = end < day + WorkdayEnd ? end : day + WorkdayEnd;
+            var from = start > day + schedule.StartTime ? start : day + schedule.StartTime;
+            var to = end < day + schedule.EndTime ? end : day + schedule.EndTime;
             if (to > from)
             {
                 total += (to - from).TotalMinutes;
@@ -191,9 +191,9 @@ public class ReportsController : Controller
     }
 
     // Measures, from the movement dates, how long each ticket took from its
-    // assignment to "Finalizado técnico", counting only working hours
-    // (Monday to Friday, 8:00 to 17:00; holidays still count). The
-    // technician's typed "Minutos invertidos" is not used.
+    // assignment to "Finalizado técnico", counting only the working hours set
+    // in Ajustes > Horario laboral (holidays still count). The technician's
+    // typed "Minutos invertidos" is not used.
     [HttpGet]
     public IActionResult ResolutionTime()
     {
@@ -209,6 +209,17 @@ public class ReportsController : Controller
             _logger.LogError(ex, "Error al obtener los movimientos de los tickets para el reporte de tiempos de resolución");
             details = new List<TicketDetail>();
             loadFailed = true;
+        }
+
+        WorkSchedule schedule;
+        try
+        {
+            schedule = _workSchedules.Get() ?? WorkSchedule.Default;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener el horario laboral para el reporte de tiempos de resolución; se usa el predeterminado");
+            schedule = WorkSchedule.Default;
         }
 
         // A cycle starts at the first movement that assigns the ticket and
@@ -232,7 +243,7 @@ public class ReportsController : Controller
                     case EndedByTechnicianStatusId:
                         if (assignedAt is not null && !string.IsNullOrWhiteSpace(movement.FullName))
                         {
-                            var minutes = (int)Math.Round(WorkingMinutesBetween(assignedAt.Value, movement.TicketMovementDate));
+                            var minutes = (int)Math.Round(WorkingMinutesBetween(assignedAt.Value, movement.TicketMovementDate, schedule));
                             resolved.Add((movement.FullName.Trim(), minutes));
                         }
                         assignedAt = null;
@@ -266,6 +277,7 @@ public class ReportsController : Controller
         };
 
         ViewBag.LoadFailed = loadFailed;
+        ViewBag.ScheduleDescription = schedule.Describe();
         return View(model);
     }
 
