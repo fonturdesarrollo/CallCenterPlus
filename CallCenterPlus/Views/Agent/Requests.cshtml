@@ -349,13 +349,7 @@
                     if (!select) return;
 
                     var previous = select.getAttribute('data-current');
-                    var label = select.selectedOptions[0].text;
                     var ticketId = select.getAttribute('data-ticket-id');
-
-                    if (!window.confirm('¿Cambiar el estatus del ticket #' + ticketId + ' a "' + label + '"?')) {
-                        select.value = previous;
-                        return;
-                    }
 
                     var data = new FormData();
                     data.append('__RequestVerificationToken', token);
