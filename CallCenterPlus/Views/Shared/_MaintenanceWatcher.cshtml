@@ -1,0 +1,12 @@
+@using CallCenterPlus.Core
+@{
+    // Included by every layout: swaps an open page for the maintenance view (and
+    // back) when Maintenance:IsActive changes in appsettings.json.
+    var onMaintenancePage = ViewData["MaintenancePage"] as bool? ?? false;
+    var blockedSubmit = Context.Items.ContainsKey(MaintenanceMiddleware.BlockedSubmitKey);
+}
+<script src="~/js/maintenance.js" asp-append-version="true"
+        data-status-url="@Url.Content("~" + MaintenanceMiddleware.StatusPath)"
+        data-home-url="@Url.Content("~/")"
+        data-active="@(onMaintenancePage ? "true" : "false")"
+        data-blocked-submit="@(blockedSubmit ? "true" : "false")"></script>

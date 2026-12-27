@@ -8,6 +8,9 @@
     var isEmployeeLoginPage = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Account", StringComparison.OrdinalIgnoreCase)
         && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Login", StringComparison.OrdinalIgnoreCase);
 
+    // Letterhead and footer only, without the user bar.
+    var useAuthShell = isEmployeeLoginPage || (ViewData["MaintenancePage"] as bool? ?? false);
+
     var brandUrl = sessionEmployee is null ? Url.Action("Login", "Account") : Url.Action("Start", "Request");
 }
 <!DOCTYPE html>
@@ -23,7 +26,7 @@
     <link rel="stylesheet" href="~/css/wizard.css" asp-append-version="true" />
 </head>
 <body class="cc-body">
-    @if (isEmployeeLoginPage)
+    @if (useAuthShell)
     {
         <div class="cc-auth-shell">
             <div class="cc-institutional-banner">
@@ -69,6 +72,7 @@
         </main>
     }
 
+    <partial name="_MaintenanceWatcher" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

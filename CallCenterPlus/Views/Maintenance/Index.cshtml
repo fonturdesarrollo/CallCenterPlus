@@ -1,0 +1,32 @@
+@{
+    ViewData["Title"] = "Sistema en mantenimiento";
+    ViewData["MaintenancePage"] = true;
+    var message = ViewData["MaintenanceMessage"] as string;
+    if (string.IsNullOrWhiteSpace(message))
+    {
+        message = "Estamos realizando mejoras en el sistema. Volveremos a estar disponibles en breve.";
+    }
+}
+
+<div class="cc-login-page">
+    <div class="cc-wrap cc-maintenance">
+        <div class="cc-card">
+            <div class="cc-maintenance-icon">
+                <i class="bi bi-tools" aria-hidden="true"></i>
+            </div>
+            <h1 class="cc-page-title">Sistema en mantenimiento</h1>
+            <p class="cc-page-subtitle">@message</p>
+
+            <div class="cc-alert-note">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>Esta página se actualizará automáticamente cuando el sistema esté disponible.</span>
+            </div>
+
+            <div class="cc-actions cc-maintenance-actions">
+                <button type="button" class="cc-btn cc-btn-primary" id="maintenanceRetry">
+                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Reintentar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

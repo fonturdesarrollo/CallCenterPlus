@@ -30,6 +30,7 @@ builder.Services.AddScoped<ISecurity, Security>();
 builder.Services.AddScoped<IWorkSchedules, WorkSchedules>();
 builder.Services.AddScoped<ClientInfoService>();
 builder.Services.Configure<ReCaptchaOptions>(builder.Configuration.GetSection(ReCaptchaOptions.SectionName));
+builder.Services.Configure<MaintenanceOptions>(builder.Configuration.GetSection(MaintenanceOptions.SectionName));
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<IReCaptchaVerifier, ReCaptchaVerifier>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<EmployeeLoginAttempts>();
@@ -60,6 +61,9 @@ if (!app.Environment.IsDevelopment())
 {
 	app.UseExceptionHandler("/Home/Error");
 }
+// Before UseRouting: while active, it rewrites every request to the maintenance view.
+app.UseMiddleware<MaintenanceMiddleware>();
+
 app.UseRouting();
 
 app.UseSession();
