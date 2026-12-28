@@ -22,7 +22,6 @@
     <form asp-controller="Security" asp-action="EditUser" method="post" id="editUserForm">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="User.SecurityUserId" />
-        <input type="hidden" asp-for="User.Password" />
         <div asp-validation-summary="ModelOnly" class="ag-error" style="margin-bottom:14px;"></div>
 
         <div class="ag-form-grid">
