@@ -23,6 +23,7 @@ public class SecurityController : Controller
     private readonly ILogger<SecurityController> _logger;
 
     private AgentUser? CurrentAgent { get; set; }
+    private bool IsCurrentAgentAdmin => CurrentAgent?.SecurityGroupId == AdminGroupId;
 
     public SecurityController(ISecurity security, IGeography geography, ILogger<SecurityController> logger)
     {
@@ -57,6 +58,15 @@ public class SecurityController : Controller
         model.AvailableGroups = _security.GetAllGroups();
         model.AvailableStatuses = _security.GetAllUsersStatus();
         model.AvailableStates = _geography.GetAllStates();
+    }
+
+    // Server-side check of the submitted group: the Admin group is just missing from the form's list.
+    private void ValidateGroupAssignment(AddSecurityUserViewModel model)
+    {
+        if (model.User.SecurityGroupId == AdminGroupId && !IsCurrentAgentAdmin)
+        {
+            ModelState.AddModelError("User.SecurityGroupId", "Solo un administrador puede asignar este grupo.");
+        }
     }
 
     private AddGroupModuleViewModel BuildAddGroupModuleViewModel(SecurityGroupModuleModel? assignment = null)
@@ -131,6 +141,8 @@ public class SecurityController : Controller
         {
             ModelState.AddModelError("User.Password", "La contraseña es requerida.");
         }
+
+        ValidateGroupAssignment(model);
 
         if (!ModelState.IsValid)
         {
@@ -523,12 +535,13 @@ public class SecurityController : Controller
         }
 
         // Non-admins can't edit Admin accounts, even by navigating here directly.
-        if (user.SecurityGroupId == AdminGroupId && CurrentAgent?.SecurityGroupId != AdminGroupId)
+        if (user.SecurityGroupId == AdminGroupId && !IsCurrentAgentAdmin)
         {
             return RedirectToAction("Users");
         }
 
-        // The password stays hidden/round-tripped unless a new one is entered.
+        // The stored password never leaves the server.
+        user.Password = null;
         user.NewPassword = null;
 
         var model = new AddSecurityUserViewModel { User = user };
@@ -550,10 +563,12 @@ public class SecurityController : Controller
         // Non-admins can't edit Admin accounts. Checked against the existing
         // stored record, not the submitted form value, since that's attacker-controlled.
         var existingUser = _security.GetAllUsers().FirstOrDefault(u => u.SecurityUserId == model.User.SecurityUserId);
-        if (existingUser is null || (existingUser.SecurityGroupId == AdminGroupId && CurrentAgent?.SecurityGroupId != AdminGroupId))
+        if (existingUser is null || (existingUser.SecurityGroupId == AdminGroupId && !IsCurrentAgentAdmin))
         {
             return RedirectToAction("Users");
         }
+
+        ValidateGroupAssignment(model);
 
         if (!ModelState.IsValid)
         {
@@ -563,11 +578,10 @@ public class SecurityController : Controller
 
         try
         {
-            if (!string.IsNullOrWhiteSpace(model.User.NewPassword))
-            {
-                model.User.Password = _security.Encrypt(model.User.NewPassword);
-            }
-            // else: model.User.Password keeps the existing (hidden, round-tripped) value.
+            // Without a new password the stored one is kept; a submitted User.Password is always ignored.
+            model.User.Password = string.IsNullOrWhiteSpace(model.User.NewPassword)
+                ? existingUser.Password
+                : _security.Encrypt(model.User.NewPassword);
 
             _security.AddOrEditUser(model.User);
 
