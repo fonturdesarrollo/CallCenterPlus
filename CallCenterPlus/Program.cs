@@ -23,6 +23,7 @@ if (builder.Environment.IsDevelopment())
 }
 builder.Services.AddScoped<ISqlConnectionFactory, SqlConnectionFactory>();
 builder.Services.AddScoped<IEmployees, Employees>();
+builder.Services.AddScoped<IEmployeeLogins, EmployeeLogins>();
 builder.Services.AddScoped<IServiceAreas, ServiceAreas>();
 builder.Services.AddScoped<ITickets, Tickets>();
 builder.Services.AddScoped<IGeography, Geography>();

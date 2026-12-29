@@ -143,6 +143,7 @@ public class RequestController : Controller
     public IActionResult Start()
     {
         HttpContext.Session.Remove(SessionPendingRequestKey);
+        ViewBag.PreviousLogin = HttpContext.Session.GetObject<DateTime?>("PreviousLogin");
         return View();
     }
 

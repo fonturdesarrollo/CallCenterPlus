@@ -14,7 +14,7 @@
                 <i class="bi bi-headset"></i>
             </div>
             <h1 class="cc-page-title">Portal de Soporte Técnico</h1>
-            <p class="cc-page-subtitle">Ingresa tu número de cédula para generar una solicitud o consultar el estatus de un ticket.</p>
+            <p class="cc-page-subtitle">Ingresa tu número de cédula y tu fecha de ingreso a FONTUR para generar una solicitud o consultar el estatus de un ticket.</p>
 
             <form asp-controller="Account" asp-action="Login" method="post" novalidate>
                 @Html.AntiForgeryToken()
@@ -23,6 +23,12 @@
                     <label class="cc-label" asp-for="NationalId">Número de cédula</label>
                     <input asp-for="NationalId" id="nationalIdInput" class="cc-input" placeholder="Ej: 12345678" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="15" autofocus />
                     <span asp-validation-for="NationalId" class="cc-error"></span>
+                </div>
+                <div class="cc-field">
+                    <label class="cc-label" asp-for="HireDate">Fecha de ingreso a FONTUR</label>
+                    <input asp-for="HireDate" id="hireDateInput" class="cc-input" placeholder="día/mes/año, ej: 05/03/2012" autocomplete="off" inputmode="numeric" maxlength="10" />
+                    <span asp-validation-for="HireDate" class="cc-error"></span>
+                    <p class="cc-help">Escribe solo los números, con dos para el día y dos para el mes. Las barras se agregan solas.</p>
                 </div>
 
                 @if (!string.IsNullOrEmpty(reCaptchaSiteKey))
@@ -72,6 +78,29 @@
                     this.value = digitsOnly;
                 }
             });
+        })();
+    </script>
+    <script>
+        (function () {
+            var input = document.getElementById('hireDateInput');
+            if (!input) return;
+
+            // Da formato dd/mm/aaaa: "05032012", "5/3/2012" y "5-3-2012" quedan igual.
+            function format(value) {
+                var parts = value.replace(/[^0-9]+/g, '/').split('/');
+                var digits = parts.map(function (part, i) {
+                    return i < parts.length - 1 && part.length === 1 ? '0' + part : part;
+                }).join('').slice(0, 8);
+                return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/');
+            }
+
+            input.addEventListener('input', function () {
+                // Al corregir en medio del texto no se toca, para no mover el cursor.
+                if (this.selectionStart === this.value.length) {
+                    this.value = format(this.value);
+                }
+            });
+            input.addEventListener('blur', function () { this.value = format(this.value); });
         })();
     </script>
 }
