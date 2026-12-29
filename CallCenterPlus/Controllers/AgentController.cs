@@ -568,7 +568,7 @@ public class AgentController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al guardar el movimiento (AddOrEditTicketDetail) del ticket {TicketId}", input.TicketId);
-            TempData[TempDataErrorKey] = $"No se pudo guardar el movimiento: {ex.Message}";
+            TempData[TempDataErrorKey] = "No se pudo guardar el movimiento. Intenta de nuevo en unos minutos.";
         }
 
         return RedirectToAction("TicketDetail", new { id = input.TicketId, view });

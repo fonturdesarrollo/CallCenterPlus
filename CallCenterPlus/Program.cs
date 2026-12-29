@@ -53,16 +53,15 @@ if (sessionWarning is not null)
 }
 
 // Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
-{
-	app.UseExceptionHandler("/Home/Error");
-}
+app.UseWebSecurity();
+
 // Before UseRouting: while active, it rewrites every request to the maintenance view.
 app.UseMiddleware<MaintenanceMiddleware>();
 
 app.UseRouting();
 
 app.UseSession();
+app.UseAgentSessionForHubs();
 
 app.UseAuthorization();
 
