@@ -9,7 +9,7 @@ namespace CallCenterPlus.Core
 		public int AddOrEditModule(SecurityModuleModel model);
 		public int AddOrEditGroupModules(SecurityGroupModuleModel model);
 		public int AddLogbook(int processId, bool isDeleteAction, string actionDescription);
-		public int AddFailedEmployeeLoginAttempt(string attemptedNationalId);
+		public int AddFailedEmployeeLoginAttempt(string attemptedNationalId, string reason);
 		public List<SecurityLogbookModel> GetLogbook();
 		public int DeleteGroupModules(int securityGroupModuleId);
 		public List<SecurityModuleModel> GetModulesByGroupId(int groupId);
@@ -34,7 +34,13 @@ namespace CallCenterPlus.Core
 
 	public interface IEmployees
 	{
-		public  Employee GetByEmployeeIdNumber(int employeeIdNumber);
+		// Usually one row, but a cédula can be repeated in Employee.
+		public List<EmployeeHireDate> GetHireDates(int employeeIdNumber);
+	}
+
+	public interface IEmployeeLogins
+	{
+		public EmployeeLoginOutcome Login(int employeeIdNumber, DateOnly hireDate);
 	}
 
 	public interface IServiceAreas

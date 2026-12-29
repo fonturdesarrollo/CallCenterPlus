@@ -182,15 +182,15 @@ namespace CallCenterPlus.Core
 			return WriteLogbook($"{addEditDelete} {actionDescription}");
 		}
 
-		// Records a login attempt on the self-service portal with a cédula that
-		// doesn't belong to any employee. There is no session yet at this point,
-		// so the attempted cédula is stored as the login instead of "Sistema".
-		public int AddFailedEmployeeLoginAttempt(string attemptedNationalId)
+		// Records a failed login on the self-service portal. There is no session
+		// yet at this point, so the attempted cédula is stored as the login
+		// instead of "Sistema".
+		public int AddFailedEmployeeLoginAttempt(string attemptedNationalId, string reason)
 		{
 			return WriteLogbook(
-				$"Intento de ingreso al portal de solicitudes con cédula no registrada: {attemptedNationalId}",
+				$"Intento fallido de ingreso al portal de solicitudes ({reason}): {attemptedNationalId}",
 				userLoginOverride: attemptedNationalId,
-				userFullNameOverride: "Cédula no registrada");
+				userFullNameOverride: "Ingreso fallido");
 		}
 
 		private int WriteLogbook(string actionDescription, string? userLoginOverride = null, string? userFullNameOverride = null)

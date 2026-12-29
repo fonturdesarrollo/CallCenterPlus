@@ -33,6 +33,7 @@
                 <label class="cc-label" for="Observaciones">¿Por qué quieres reabrir esta solicitud?</label>
                 <textarea class="cc-textarea" id="Observaciones" name="Observaciones" maxlength="600"
                           placeholder="Cuéntanos qué falta o qué no se resolvió...">@Model.Observaciones</textarea>
+                <p class="cc-help"><i class="bi bi-shield-exclamation"></i> No escribas contraseñas ni datos personales delicados.</p>
                 <span asp-validation-for="Observaciones" class="cc-error"></span>
             </div>
 

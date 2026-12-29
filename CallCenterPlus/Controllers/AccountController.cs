@@ -9,18 +9,19 @@ namespace CallCenterPlus.Controllers;
 public class AccountController : Controller
 {
     private const string SessionEmployeeKey = "CurrentEmployee";
+    private const string SessionPreviousLoginKey = "PreviousLogin";
 
-    private readonly IEmployees _employees;
+    private readonly IEmployeeLogins _employeeLogins;
     private readonly ISecurity _security;
     private readonly ILogger<AccountController> _logger;
     private readonly EmployeeLoginAttempts _loginAttempts;
     private readonly IReCaptchaVerifier _reCaptcha;
     private readonly ReCaptchaOptions _reCaptchaOptions;
 
-    public AccountController(IEmployees employees, ISecurity security, ILogger<AccountController> logger,
+    public AccountController(IEmployeeLogins employeeLogins, ISecurity security, ILogger<AccountController> logger,
         EmployeeLoginAttempts loginAttempts, IReCaptchaVerifier reCaptcha, IOptions<ReCaptchaOptions> reCaptchaOptions)
     {
-        _employees = employees;
+        _employeeLogins = employeeLogins;
         _security = security;
         _logger = logger;
         _loginAttempts = loginAttempts;
@@ -48,8 +49,8 @@ public class AccountController : Controller
             return LoginView(model);
         }
 
-        // After too many wrong cédulas the captcha must be solved before the
-        // cédula is even looked up, so it can't be used to probe for valid ones.
+        // After too many failures the captcha must be solved before the cédula and
+        // the date are even checked, so it can't be used to guess them.
         if (_loginAttempts.IsCaptchaRequired(HttpContext))
         {
             var token = Request.Form["g-recaptcha-response"].ToString();
@@ -70,44 +71,78 @@ public class AccountController : Controller
             return LoginView(model);
         }
 
-        Employee? employee;
-        try
+        if (!model.TryGetHireDate(out var hireDate))
         {
-            employee = _employees.GetByEmployeeIdNumber(employeeIdNumber);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al validar la cédula {EmployeeIdNumber} (Employees.GetByEmployeeIdNumber)", employeeIdNumber);
-            ModelState.AddModelError(string.Empty,
-                "Ocurrió un error al validar tu cédula. Intenta nuevamente en unos minutos.");
+            ModelState.AddModelError(nameof(LoginViewModel.HireDate),
+                "La fecha no es válida. Escríbela como día/mes/año, por ejemplo 05/03/2012.");
             return LoginView(model);
         }
 
-        if (employee is null || employee.EmployeeId == 0)
+        EmployeeLoginOutcome login;
+        try
+        {
+            login = _employeeLogins.Login(employeeIdNumber, hireDate);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al validar el ingreso de la cédula {EmployeeIdNumber} (EmployeeLogins.Login)", employeeIdNumber);
+            ModelState.AddModelError(string.Empty,
+                "Ocurrió un error al validar tus datos. Intenta nuevamente en unos minutos.");
+            return LoginView(model);
+        }
+
+        if (login.Result != EmployeeLoginResult.Valid)
         {
             _loginAttempts.RegisterFailure(HttpContext);
 
-            try
+            // Attempts made while already locked are not recorded, so nobody can
+            // flood the logbook with them.
+            if (login.Result != EmployeeLoginResult.Locked)
             {
-                _security.AddFailedEmployeeLoginAttempt(employeeIdNumber.ToString());
-            }
-            catch (Exception ex)
-            {
-                // Logging the attempt must never block the user from seeing the message.
-                _logger.LogError(ex, "Error al registrar el intento de ingreso con la cédula {EmployeeIdNumber} (Security.AddFailedEmployeeLoginAttempt)", employeeIdNumber);
+                try
+                {
+                    _security.AddFailedEmployeeLoginAttempt(employeeIdNumber.ToString(), login.FailureReason!);
+                }
+                catch (Exception ex)
+                {
+                    // Logging the attempt must never block the user from seeing the message.
+                    _logger.LogError(ex, "Error al registrar el intento de ingreso con la cédula {EmployeeIdNumber} (Security.AddFailedEmployeeLoginAttempt)", employeeIdNumber);
+                }
             }
 
-            ModelState.AddModelError(nameof(LoginViewModel.NationalId),
-                "Este número de cédula no está registrado a un empleado de FONTUR. Si aún no tiene carnet o no es empleado, " +
-                "por favor diríjase a la Gerencia de Recursos Humanos para aclarar su estatus. No coloque el número de cédula " +
-                "de alguien más; cualquier movimiento quedará registrado y podría ser susceptible a investigación.");
+            ModelState.AddModelError(string.Empty, FailureMessage(login));
             return LoginView(model);
         }
 
         _loginAttempts.Reset(HttpContext);
-        HttpContext.Session.SetObject(SessionEmployeeKey, employee);
+        HttpContext.Session.SetObject(SessionEmployeeKey, login.Employee);
+
+        if (login.PreviousLogin is { } previousLogin)
+        {
+            HttpContext.Session.SetObject(SessionPreviousLoginKey, previousLogin);
+        }
 
         return RedirectToAction("Start", "Request");
+    }
+
+    // Except for Repeated, which requires the right date, the message is the same
+    // whether or not the cédula is registered.
+    private static string FailureMessage(EmployeeLoginOutcome login)
+    {
+        if (login.Result == EmployeeLoginResult.Repeated)
+        {
+            return "Tu cédula aparece más de una vez en el registro de empleados. Consulta con la Gerencia de Recursos Humanos para que lo corrijan.";
+        }
+
+        if (login.LockedUntil is not null)
+        {
+            return login.IsDailyLimit
+                ? "Demasiados intentos fallidos con esta cédula. Podrás volver a intentarlo mañana."
+                : $"Demasiados intentos fallidos con esta cédula. Espera {EmployeeLogins.LockMinutes} minutos e intenta de nuevo.";
+        }
+
+        return "La cédula o la fecha de ingreso no son correctas. Si estás seguro de tus datos, consulta con la Gerencia de Recursos Humanos. " +
+            "No coloques los datos de alguien más: cada intento queda registrado y podría ser investigado.";
     }
 
     private IActionResult LoginView(LoginViewModel model)

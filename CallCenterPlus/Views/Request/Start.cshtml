@@ -12,6 +12,13 @@
             @ViewBag.CurrentEmployee.ManagementDivisionName<br />
             @ViewBag.CurrentEmployee.StateName
         </p>
+        @if (ViewBag.PreviousLogin is DateTime previousLogin)
+        {
+            <p class="cc-help" style="margin-bottom:14px; text-align:center;">
+                <i class="bi bi-clock-history"></i>
+                Tu ingreso anterior fue el @previousLogin.ToString("dd'/'MM'/'yyyy") a las @previousLogin.ToString("HH':'mm"). Si no fuiste tú, avisa a Soporte Técnico con una solicitud.
+            </p>
+        }
         <p class="cc-page-subtitle">¿Qué deseas hacer hoy?</p>
 
         <div class="cc-menu-grid">

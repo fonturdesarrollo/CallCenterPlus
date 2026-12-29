@@ -16,7 +16,7 @@ namespace CallCenterPlus.Core
 			_connectionFactory = connectionFactory;
 		}
 
-		public Employee GetByEmployeeIdNumber(int employeeIdNumber)
+		public List<EmployeeHireDate> GetHireDates(int employeeIdNumber)
 		{
 			try
 			{
@@ -24,27 +24,32 @@ namespace CallCenterPlus.Core
 				{
 					sqlConnection.Open();
 
-					Employee employee = new();
+					var employees = new List<EmployeeHireDate>();
 
-					SqlCommand cmd = new("SELECT * FROM Employee WHERE EmployeeIdNumber = @EmployeeIdNumber", sqlConnection);
-					cmd.Parameters.AddWithValue("@EmployeeIdNumber", employeeIdNumber);
+					using SqlCommand cmd = new("SELECT * FROM Employee WHERE EmployeeIdNumber = @EmployeeIdNumber", sqlConnection);
+					cmd.Parameters.Add("@EmployeeIdNumber", SqlDbType.Int).Value = employeeIdNumber;
 
 					using (SqlDataReader dr = cmd.ExecuteReader())
 					{
 						while (dr.Read())
 						{
-							employee.EmployeeId = (int)dr["EmployeeId"];
-							employee.EmployeeIdNumber = (int)dr["EmployeeIdNumber"];
-							employee.EmployeeName = (string)dr["EmployeeName"];
+							Employee employee = new()
+							{
+								EmployeeId = (int)dr["EmployeeId"],
+								EmployeeIdNumber = (int)dr["EmployeeIdNumber"],
+								EmployeeName = (string)dr["EmployeeName"],
+								JobTitle = (string)dr["JobTitle"],
+								ManagementName = (string)dr["ManagementName"],
+								ManagementDivisionName = (string)dr["ManagementDivisionName"],
+								StateName = (string)dr["StateName"],
+							};
 
-							employee.JobTitle = (string)dr["JobTitle"];
-							employee.ManagementName = (string)dr["ManagementName"];
-							employee.ManagementDivisionName = (string)dr["ManagementDivisionName"];
-							employee.StateName = (string)dr["StateName"];
+							employees.Add(new EmployeeHireDate(employee,
+								dr["HireDate"] is DateTime hireDate ? DateOnly.FromDateTime(hireDate) : null));
 						}
 					}
 
-					return employee;
+					return employees;
 				}
 			}
 			catch (Exception ex)
