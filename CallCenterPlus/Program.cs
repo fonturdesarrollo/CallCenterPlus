@@ -1,7 +1,6 @@
 using CallCenterPlus.Core;
 using CallCenterPlus.Core.Data;
 using CallCenterPlus.Hubs;
-using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -44,18 +43,14 @@ builder.Services.AddSingleton<TelegramTicketNotifier>();
 builder.Services.AddSingleton<ITicketNotifier>(sp => sp.GetRequiredService<TelegramTicketNotifier>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<TelegramTicketNotifier>());
 
-builder.Services.AddDataProtection()
-	.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys")));
-
-builder.Services.AddDistributedMemoryCache();
-builder.Services.AddSession(options =>
-{
-	options.IdleTimeout = TimeSpan.FromMinutes(30);
-	options.Cookie.HttpOnly = true;
-	options.Cookie.IsEssential = true;
-});
+var sessionWarning = builder.AddPersistentSessions();
 
 var app = builder.Build();
+
+if (sessionWarning is not null)
+{
+	app.Logger.LogWarning("{SessionWarning}", sessionWarning);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
