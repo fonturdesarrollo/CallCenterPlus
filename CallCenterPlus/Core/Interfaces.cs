@@ -13,7 +13,7 @@ namespace CallCenterPlus.Core
 		public int AddEmployeeLogin(Employee employee);
 		public int AddAgentLogin(AgentUser agent);
 		public int AddFailedAgentLogin(string attemptedUserName, string reason);
-		public bool IsUserActive(int securityUserId);
+		public int? GetActiveUserGroupId(int securityUserId);
 		public List<SecurityLogbookModel> GetLogbook();
 		public int DeleteGroupModules(int securityGroupModuleId);
 		public List<SecurityModuleModel> GetModulesByGroupId(int groupId);

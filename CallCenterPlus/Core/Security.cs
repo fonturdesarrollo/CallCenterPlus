@@ -245,15 +245,18 @@ namespace CallCenterPlus.Core
 				userStateOverride: "N/D");
 		}
 
-		public bool IsUserActive(int securityUserId)
+		// Current group of the user, or null if they are not active or don't exist.
+		public int? GetActiveUserGroupId(int securityUserId)
 		{
 			using SqlConnection connection = _connectionFactory.CreateConnection();
 			connection.Open();
 
-			SqlCommand cmd = new("SELECT SecurityStatusId FROM SecurityUser WHERE SecurityUserId = @SecurityUserId", connection);
+			SqlCommand cmd = new("SELECT SecurityGroupId FROM SecurityUser WHERE SecurityUserId = @SecurityUserId AND SecurityStatusId = @ActiveStatusId", connection);
 			cmd.Parameters.AddWithValue("@SecurityUserId", securityUserId);
 
-			return cmd.ExecuteScalar() is int statusId && statusId == SecurityUserViewModel.ActiveStatusId;
+			cmd.Parameters.AddWithValue("@ActiveStatusId", SecurityUserViewModel.ActiveStatusId);
+
+			return cmd.ExecuteScalar() as int?;
 		}
 
 		private int WriteLogbook(string actionDescription, string? userLoginOverride = null, string? userFullNameOverride = null, string? userStateOverride = null)
@@ -333,7 +336,8 @@ namespace CallCenterPlus.Core
 				using SqlConnection connection = _connectionFactory.CreateConnection();
 				connection.Open();
 
-				SqlCommand cmd = new("SELECT * FROM SecurityLogbook ORDER BY SecurityLogbookDate DESC", connection);
+				// The date has no seconds, so the id keeps the order within the same minute.
+				SqlCommand cmd = new("SELECT * FROM SecurityLogbook ORDER BY SecurityLogbookDate DESC, SecurityLogbookId DESC", connection);
 
 				var list = new List<SecurityLogbookModel>();
 				using SqlDataReader reader = cmd.ExecuteReader();

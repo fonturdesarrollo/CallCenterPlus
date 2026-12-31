@@ -5,8 +5,9 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace CallCenterPlus.Authorization;
 
-// Runs before every action: an agent deactivated or blocked while signed in
-// loses the session on their next request, and each controller then sends them
+// Runs before every action: an agent deactivated, blocked or moved to another
+// group while signed in loses the session on their next request (the session
+// keeps the group they signed in with, and so its permissions), and each controller then sends them
 // to the login as it does with anyone who isn't signed in.
 public class ActiveAgentFilter : IAuthorizationFilter
 {
@@ -32,7 +33,7 @@ public class ActiveAgentFilter : IAuthorizationFilter
 
 		try
 		{
-			if (!_security.IsUserActive(agent.SecurityUserId))
+			if (_security.GetActiveUserGroupId(agent.SecurityUserId) != agent.SecurityGroupId)
 			{
 				session.Remove(SessionAgentKey);
 			}
@@ -40,7 +41,7 @@ public class ActiveAgentFilter : IAuthorizationFilter
 		catch (Exception ex)
 		{
 			// A database outage must not sign everyone out; the pages report it themselves.
-			_logger.LogError(ex, "Error al verificar el estatus del usuario {SecurityUserId} (Security.IsUserActive)", agent.SecurityUserId);
+			_logger.LogError(ex, "Error al verificar el estatus del usuario {SecurityUserId} (Security.GetActiveUserGroupId)", agent.SecurityUserId);
 		}
 	}
 }

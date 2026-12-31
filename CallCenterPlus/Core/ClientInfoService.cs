@@ -31,7 +31,8 @@
 				deviceType = "Tableta";
 			}
 
-			else if (clientInfo.Device.Family != "Other")
+			// Computers have no device family, except Macs.
+			else if (clientInfo.Device.Family is not ("Other" or "Mac"))
 			{
 				deviceType = "Móvil";
 			}
