@@ -1,3 +1,4 @@
+using CallCenterPlus.Authorization;
 using CallCenterPlus.Core;
 using CallCenterPlus.Core.Data;
 using CallCenterPlus.Hubs;
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 var mvcBuilder = builder.Services.AddControllersWithViews(options =>
 {
+	options.Filters.Add<ActiveAgentFilter>();
 	options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(
 		value => "Este campo es requerido.");
 	options.ModelBindingMessageProvider.SetMissingKeyOrValueAccessor(
@@ -34,6 +36,7 @@ builder.Services.Configure<MaintenanceOptions>(builder.Configuration.GetSection(
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<IReCaptchaVerifier, ReCaptchaVerifier>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<EmployeeLoginAttempts>();
+builder.Services.AddSingleton<AgentLoginAttempts>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSignalR();
 

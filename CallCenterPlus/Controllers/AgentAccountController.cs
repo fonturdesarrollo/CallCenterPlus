@@ -2,6 +2,7 @@ using CallCenterPlus.Core;
 using CallCenterPlus.Extensions;
 using CallCenterPlus.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace CallCenterPlus.Controllers;
 
@@ -12,11 +13,18 @@ public class AgentAccountController : Controller
 
     private readonly ISecurity _security;
     private readonly ILogger<AgentAccountController> _logger;
+    private readonly AgentLoginAttempts _loginAttempts;
+    private readonly IReCaptchaVerifier _reCaptcha;
+    private readonly ReCaptchaOptions _reCaptchaOptions;
 
-    public AgentAccountController(ISecurity security, ILogger<AgentAccountController> logger)
+    public AgentAccountController(ISecurity security, ILogger<AgentAccountController> logger,
+        AgentLoginAttempts loginAttempts, IReCaptchaVerifier reCaptcha, IOptions<ReCaptchaOptions> reCaptchaOptions)
     {
         _security = security;
         _logger = logger;
+        _loginAttempts = loginAttempts;
+        _reCaptcha = reCaptcha;
+        _reCaptchaOptions = reCaptchaOptions.Value;
     }
 
     [HttpGet]
@@ -27,50 +35,128 @@ public class AgentAccountController : Controller
             return RedirectToAction("Requests", "Agent");
         }
 
-        ViewData["AgentAuthPage"] = true;
-        return View(new AgentLoginViewModel());
+        return LoginView(new AgentLoginViewModel());
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Login(AgentLoginViewModel model)
+    public async Task<IActionResult> Login(AgentLoginViewModel model)
     {
-        ViewData["AgentAuthPage"] = true;
-
         if (!ModelState.IsValid)
         {
-            return View(model);
+            return LoginView(model);
+        }
+
+        // After too many failures the captcha must be solved before the password
+        // is even checked.
+        if (_loginAttempts.IsCaptchaRequired(HttpContext))
+        {
+            var token = Request.Form["g-recaptcha-response"].ToString();
+            var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            if (!await _reCaptcha.VerifyAsync(token, remoteIp, HttpContext.RequestAborted))
+            {
+                ModelState.AddModelError(string.Empty,
+                    "Por seguridad, confirma que no eres un robot marcando la casilla de verificación.");
+                return LoginView(model);
+            }
+        }
+
+        var userName = model.Username.Trim();
+
+        // Attempts made while paused are not recorded, so nobody can flood the
+        // logbook with them.
+        if (_loginAttempts.TryBegin(userName) is not { } attempt)
+        {
+            ModelState.AddModelError(string.Empty, PausedMessage);
+            return LoginView(model);
         }
 
         SecurityUserViewModel validUser;
         try
         {
-            validUser = _security.GetValidUser(model.Username.Trim(), model.Password);
+            validUser = _security.GetValidUser(userName, model.Password);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al validar el usuario {UserName} (Security.GetValidUser)", model.Username);
+            _logger.LogError(ex, "Error al validar el usuario {UserName} (Security.GetValidUser)", userName);
             ModelState.AddModelError(string.Empty, "Ocurrió un error al iniciar sesión. Intenta nuevamente en unos minutos.");
-            return View(model);
+            return LoginView(model);
         }
 
         if (validUser.SecurityUserId <= 0)
         {
-            ModelState.AddModelError(string.Empty, "Usuario o contraseña incorrectos.");
-            return View(model);
+            var paused = attempt >= AgentLoginAttempts.MaxAttempts;
+            _loginAttempts.RegisterFailure(HttpContext);
+            LogFailedLogin(userName, paused
+                ? $"contraseña incorrecta, usuario en pausa por {AgentLoginAttempts.PauseMinutes} minutos"
+                : "contraseña incorrecta");
+
+            ModelState.AddModelError(string.Empty, paused ? PausedMessage : "Usuario o contraseña incorrectos.");
+            return LoginView(model);
         }
 
-        HttpContext.Session.SetObject(SessionAgentKey, new AgentUser
+        _loginAttempts.Clear(userName);
+
+        // Only told to someone who knows the password.
+        if (validUser.SecurityStatusId != SecurityUserViewModel.ActiveStatusId)
+        {
+            LogFailedLogin(userName, "usuario inactivo o bloqueado");
+            ModelState.AddModelError(string.Empty, "Tu usuario está inactivo o bloqueado. Consulta con el administrador del sistema.");
+            return LoginView(model);
+        }
+
+        _loginAttempts.Reset(HttpContext);
+
+        var agent = new AgentUser
         {
             SecurityUserId = validUser.SecurityUserId,
             SecurityGroupId = validUser.SecurityGroupId,
-            UserName = validUser.UserName ?? model.Username.Trim(),
-            FullName = validUser.FullName ?? model.Username.Trim(),
+            UserName = validUser.UserName ?? userName,
+            FullName = validUser.FullName ?? userName,
             Role = validUser.SecurityGroupName ?? "Agente de Soporte",
             StateName = validUser.StateName ?? string.Empty,
-        });
+        };
+        HttpContext.Session.SetObject(SessionAgentKey, agent);
+
+        try
+        {
+            _security.AddAgentLogin(agent);
+        }
+        catch (Exception ex)
+        {
+            // A logbook failure must never keep the agent out.
+            _logger.LogError(ex, "Error al registrar el ingreso del usuario {UserName} (Security.AddAgentLogin)", agent.UserName);
+        }
 
         return RedirectToAction("Requests", "Agent");
+    }
+
+    private static string PausedMessage =>
+        $"Demasiados intentos fallidos con este usuario. Espera {AgentLoginAttempts.PauseMinutes} minutos e intenta de nuevo.";
+
+    private void LogFailedLogin(string userName, string reason)
+    {
+        try
+        {
+            _security.AddFailedAgentLogin(userName, reason);
+        }
+        catch (Exception ex)
+        {
+            // Logging the attempt must never block the user from seeing the message.
+            _logger.LogError(ex, "Error al registrar el intento de ingreso al panel (Security.AddFailedAgentLogin)");
+        }
+    }
+
+    private IActionResult LoginView(AgentLoginViewModel model)
+    {
+        ViewData["AgentAuthPage"] = true;
+
+        if (_loginAttempts.IsCaptchaRequired(HttpContext))
+        {
+            ViewData["ReCaptchaSiteKey"] = _reCaptchaOptions.SiteKey;
+        }
+
+        return View("Login", model);
     }
 
     public IActionResult Logout()

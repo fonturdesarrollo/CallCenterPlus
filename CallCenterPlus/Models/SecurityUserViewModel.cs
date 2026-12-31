@@ -4,6 +4,8 @@ namespace CallCenterPlus.Models
 {
 	public class SecurityUserViewModel
 	{
+		public const int ActiveStatusId = 1; // SecurityStatus: 1 = Activo
+
 		[Key]
 		public int SecurityUserId { get; set; }
 

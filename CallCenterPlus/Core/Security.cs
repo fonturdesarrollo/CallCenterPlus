@@ -205,6 +205,57 @@ namespace CallCenterPlus.Core
 				userStateOverride: employee.StateName);
 		}
 
+		// Records a successful login on the agents' panel.
+		public int AddAgentLogin(AgentUser agent)
+		{
+			return WriteLogbook(
+				"Ingreso al panel de soporte",
+				userLoginOverride: agent.UserName,
+				userFullNameOverride: agent.FullName,
+				userStateOverride: agent.StateName);
+		}
+
+		// Records a failed login on the agents' panel. A user name that doesn't
+		// exist is not stored: people sometimes type their password in that field,
+		// and the logbook is visible in the reports.
+		public int AddFailedAgentLogin(string attemptedUserName, string reason)
+		{
+			string? userName = null;
+			string? fullName = null;
+
+			using (SqlConnection connection = _connectionFactory.CreateConnection())
+			{
+				connection.Open();
+
+				SqlCommand cmd = new("SELECT UserName, FullName FROM SecurityUser WHERE UserName = @UserName", connection);
+				cmd.Parameters.AddWithValue("@UserName", attemptedUserName);
+
+				using SqlDataReader dr = cmd.ExecuteReader();
+				if (dr.Read())
+				{
+					userName = dr["UserName"] as string;
+					fullName = dr["FullName"] as string;
+				}
+			}
+
+			return WriteLogbook(
+				$"Intento fallido de ingreso al panel de soporte: {(userName is null ? "usuario no registrado" : reason)}",
+				userLoginOverride: userName ?? "No registrado",
+				userFullNameOverride: fullName ?? "Usuario no registrado",
+				userStateOverride: "N/D");
+		}
+
+		public bool IsUserActive(int securityUserId)
+		{
+			using SqlConnection connection = _connectionFactory.CreateConnection();
+			connection.Open();
+
+			SqlCommand cmd = new("SELECT SecurityStatusId FROM SecurityUser WHERE SecurityUserId = @SecurityUserId", connection);
+			cmd.Parameters.AddWithValue("@SecurityUserId", securityUserId);
+
+			return cmd.ExecuteScalar() is int statusId && statusId == SecurityUserViewModel.ActiveStatusId;
+		}
+
 		private int WriteLogbook(string actionDescription, string? userLoginOverride = null, string? userFullNameOverride = null, string? userStateOverride = null)
 		{
 			int result = 0;

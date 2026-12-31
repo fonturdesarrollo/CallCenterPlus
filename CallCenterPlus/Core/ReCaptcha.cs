@@ -108,18 +108,23 @@ public class ReCaptchaVerifier : IReCaptchaVerifier
 	}
 }
 
-// Counts failed cédula attempts on the request portal login, both per session and
-// per client IP. The IP count stops someone from skipping the captcha by dropping
-// the session cookie; the session count covers clients whose IP can't be read.
-public class EmployeeLoginAttempts
-{
-	private const string SessionKey = "EmployeeLoginFailedAttempts";
+// Failed cédula attempts on the request portal login.
+public sealed class EmployeeLoginAttempts(IMemoryCache cache, IOptions<ReCaptchaOptions> options)
+	: LoginAttempts(cache, options, "EmployeeLoginFailedAttempts");
 
+// Counts failed attempts on a login, both per session and per client IP. The IP count stops someone from skipping the captcha by dropping
+// the session cookie; the session count covers clients whose IP can't be read.
+public abstract class LoginAttempts
+{
 	private readonly IMemoryCache _cache;
 	private readonly ReCaptchaOptions _options;
 
-	public EmployeeLoginAttempts(IMemoryCache cache, IOptions<ReCaptchaOptions> options)
+	// Each login keeps its own count under its own key.
+	private readonly string _key;
+
+	protected LoginAttempts(IMemoryCache cache, IOptions<ReCaptchaOptions> options, string key)
 	{
+		_key = key;
 		_cache = cache;
 		_options = options.Value;
 	}
@@ -137,7 +142,7 @@ public class EmployeeLoginAttempts
 
 	public void RegisterFailure(HttpContext context)
 	{
-		context.Session.SetInt32(SessionKey, GetSessionCount(context) + 1);
+		context.Session.SetInt32(_key, GetSessionCount(context) + 1);
 
 		var ipKey = IpCacheKey(context);
 		if (ipKey is not null)
@@ -148,10 +153,10 @@ public class EmployeeLoginAttempts
 	}
 
 	// Only the session count is cleared on success: clearing the IP count would let
-	// someone with one valid cédula reset the limit between guesses.
-	public void Reset(HttpContext context) => context.Session.Remove(SessionKey);
+	// someone with one valid login reset the limit between guesses.
+	public void Reset(HttpContext context) => context.Session.Remove(_key);
 
-	private static int GetSessionCount(HttpContext context) => context.Session.GetInt32(SessionKey) ?? 0;
+	private int GetSessionCount(HttpContext context) => context.Session.GetInt32(_key) ?? 0;
 
 	private int GetIpCount(HttpContext context)
 	{
@@ -159,9 +164,9 @@ public class EmployeeLoginAttempts
 		return ipKey is not null && _cache.TryGetValue(ipKey, out int count) ? count : 0;
 	}
 
-	private static string? IpCacheKey(HttpContext context)
+	private string? IpCacheKey(HttpContext context)
 	{
 		var ip = context.Connection.RemoteIpAddress;
-		return ip is null ? null : $"EmployeeLoginFailedAttempts:{ip}";
+		return ip is null ? null : $"{_key}:{ip}";
 	}
 }

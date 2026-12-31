@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Ingresar";
     ViewData["AgentAuthPage"] = true;
+    var reCaptchaSiteKey = ViewData["ReCaptchaSiteKey"] as string;
 }
 
 <div class="ag-auth-page">
@@ -31,6 +32,14 @@
                 <span asp-validation-for="Password" class="ag-error"></span>
             </div>
 
+            @if (!string.IsNullOrEmpty(reCaptchaSiteKey))
+            {
+                <div class="ag-field">
+                    <label>Detectamos varios intentos fallidos. Confirma que no eres un robot.</label>
+                    <div class="g-recaptcha" data-sitekey="@reCaptchaSiteKey"></div>
+                </div>
+            }
+
             <button type="submit" class="ag-btn ag-btn-primary ag-btn-full">
                 Iniciar sesión
             </button>
@@ -43,3 +52,10 @@
         ¿Eres empleado? <a asp-controller="Account" asp-action="Login">Vuelve al portal</a>
     </p>
 </div>
+
+@section Scripts {
+    @if (!string.IsNullOrEmpty(reCaptchaSiteKey))
+    {
+        <script src="https://www.google.com/recaptcha/api.js?hl=es" async defer></script>
+    }
+}
