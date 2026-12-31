@@ -16,6 +16,14 @@
             <h1 class="cc-page-title">Portal de Soporte Técnico</h1>
             <p class="cc-page-subtitle">Ingresa tu número de cédula para generar una solicitud o consultar el estatus de un ticket.</p>
 
+            @if (ViewData["SessionExpired"] as bool? ?? false)
+            {
+                <div class="cc-alert-note" style="margin:0 0 18px;">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Cerramos tu sesión por inactividad para proteger tus datos. Ingresa de nuevo para continuar.</span>
+                </div>
+            }
+
             <form asp-controller="Account" asp-action="Login" method="post" novalidate>
                 @Html.AntiForgeryToken()
                 <div asp-validation-summary="ModelOnly" class="cc-error" style="margin-bottom:14px;"></div>

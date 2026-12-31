@@ -13,19 +13,22 @@
             <i class="bi bi-ticket-perforated"></i> @ViewBag.TicketNumber
         </div>
         <p class="cc-page-subtitle" style="margin-top:14px;">
-            Te notificaremos por correo cuando un técnico tome tu caso. También puedes consultar el estatus en cualquier momento.
+            Puedes consultar el estatus de tu solicitud en cualquier momento.
         </p>
 
         <div class="cc-actions" style="justify-content:center; flex-wrap:wrap;">
             <a class="cc-btn cc-btn-outline" asp-controller="Request" asp-action="Start">
                 <i class="bi bi-house"></i> Ir al inicio
             </a>
-            <a class="cc-btn cc-btn-primary" style="margin-left:0;" asp-controller="Request" asp-action="CheckStatus">
-                Ver mis solicitudes <i class="bi bi-arrow-right"></i>
+            <a class="cc-btn cc-btn-outline" asp-controller="Request" asp-action="CheckStatus">
+                <i class="bi bi-list-ul"></i> Ver mis solicitudes
             </a>
-            <a class="cc-btn cc-btn-outline" style="margin-left:0;" asp-controller="Account" asp-action="Logout">
-                <i class="bi bi-box-arrow-right"></i> Salir
+            <a class="cc-btn cc-btn-primary" style="margin-left:0;" asp-controller="Account" asp-action="Logout">
+                <i class="bi bi-box-arrow-right"></i> Terminar y salir
             </a>
         </div>
+        <p class="cc-page-subtitle" style="margin:18px 0 0;">
+            Si usas un equipo prestado o compartido, pulsa <b>Terminar y salir</b> antes de dejarlo.
+        </p>
     </div>
 </div>

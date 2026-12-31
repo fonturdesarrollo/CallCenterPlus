@@ -193,7 +193,19 @@ namespace CallCenterPlus.Core
 				userFullNameOverride: "Cédula no registrada");
 		}
 
-		private int WriteLogbook(string actionDescription, string? userLoginOverride = null, string? userFullNameOverride = null)
+		// Records a successful login on the self-service portal. The employee is
+		// passed explicitly because an agent signed in on the same browser would
+		// otherwise be the one recorded.
+		public int AddEmployeeLogin(Employee employee)
+		{
+			return WriteLogbook(
+				"Ingreso al portal de solicitudes",
+				userLoginOverride: employee.EmployeeIdNumber.ToString(),
+				userFullNameOverride: employee.EmployeeName,
+				userStateOverride: employee.StateName);
+		}
+
+		private int WriteLogbook(string actionDescription, string? userLoginOverride = null, string? userFullNameOverride = null, string? userStateOverride = null)
 		{
 			int result = 0;
 
@@ -220,15 +232,15 @@ namespace CallCenterPlus.Core
 
 				var userFullName = userFullNameOverride ?? agent?.FullName ?? employee?.EmployeeName;
 				var userLogin = userLoginOverride ?? agent?.UserName ?? employee?.EmployeeIdNumber.ToString();
-				var userState = !string.IsNullOrEmpty(agent?.StateName) ? agent.StateName : employee?.StateName;
+				var userState = userStateOverride ?? (!string.IsNullOrEmpty(agent?.StateName) ? agent.StateName : employee?.StateName);
 				var userId = agent?.SecurityUserId ?? 0;
 				var deviceIP = ResolveClientIp(httpContext);
 
 				cmd.Parameters.AddWithValue("@SecurityUserId", userId);
 				cmd.Parameters.AddWithValue("@DeviceIP", !string.IsNullOrEmpty(deviceIP) ? deviceIP : "Desconocida");
-				cmd.Parameters.AddWithValue("@DeviceType", client.DeviceType);
-				cmd.Parameters.AddWithValue("@DeviceBrowser", client.Browser);
-				cmd.Parameters.AddWithValue("@DeviceOperatingSystem", client.OperatingSystem);
+				cmd.Parameters.AddWithValue("@DeviceType", client.DeviceType ?? "Desconocido");
+				cmd.Parameters.AddWithValue("@DeviceBrowser", client.Browser ?? "Desconocido");
+				cmd.Parameters.AddWithValue("@DeviceOperatingSystem", client.OperatingSystem ?? "Desconocido");
 				cmd.Parameters.AddWithValue("@UserFullName", !string.IsNullOrEmpty(userFullName) ? userFullName : "Sistema");
 				cmd.Parameters.AddWithValue("@UserLogin", !string.IsNullOrEmpty(userLogin) ? userLogin : "Sistema");
 				cmd.Parameters.AddWithValue("@UserState", !string.IsNullOrEmpty(userState) ? userState : "N/D");

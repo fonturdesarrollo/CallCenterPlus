@@ -73,6 +73,13 @@
     }
 
     <partial name="_MaintenanceWatcher" />
+    @if (sessionEmployee is not null && !useAuthShell)
+    {
+        <script src="~/js/employee-session.js" asp-append-version="true"
+                data-idle-minutes="@CallCenterPlus.Core.EmployeeSession.IdleMinutes"
+                data-keep-alive-url="@Url.Action("KeepAlive", "Request")"
+                data-expired-url="@Url.Action("Logout", "Account", new { expired = true })"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -10,6 +10,7 @@ namespace CallCenterPlus.Core
 		public int AddOrEditGroupModules(SecurityGroupModuleModel model);
 		public int AddLogbook(int processId, bool isDeleteAction, string actionDescription);
 		public int AddFailedEmployeeLoginAttempt(string attemptedNationalId);
+		public int AddEmployeeLogin(Employee employee);
 		public List<SecurityLogbookModel> GetLogbook();
 		public int DeleteGroupModules(int securityGroupModuleId);
 		public List<SecurityModuleModel> GetModulesByGroupId(int groupId);

@@ -8,8 +8,6 @@ namespace CallCenterPlus.Controllers;
 
 public class AccountController : Controller
 {
-    private const string SessionEmployeeKey = "CurrentEmployee";
-
     private readonly IEmployees _employees;
     private readonly ISecurity _security;
     private readonly ILogger<AccountController> _logger;
@@ -29,13 +27,14 @@ public class AccountController : Controller
     }
 
     [HttpGet]
-    public IActionResult Login()
+    public IActionResult Login(bool expired = false)
     {
-        if (HttpContext.Session.GetObject<Employee>(SessionEmployeeKey) is not null)
+        if (HttpContext.Session.GetActiveEmployee(out var closedNow) is not null)
         {
             return RedirectToAction("Start", "Request");
         }
 
+        ViewData["SessionExpired"] = expired || closedNow;
         return LoginView(new LoginViewModel());
     }
 
@@ -105,7 +104,17 @@ public class AccountController : Controller
         }
 
         _loginAttempts.Reset(HttpContext);
-        HttpContext.Session.SetObject(SessionEmployeeKey, employee);
+        HttpContext.Session.SignInEmployee(employee);
+
+        try
+        {
+            _security.AddEmployeeLogin(employee);
+        }
+        catch (Exception ex)
+        {
+            // A logbook failure must never keep the employee out.
+            _logger.LogError(ex, "Error al registrar el ingreso del empleado {EmployeeId} (Security.AddEmployeeLogin)", employee.EmployeeId);
+        }
 
         return RedirectToAction("Start", "Request");
     }
@@ -120,9 +129,10 @@ public class AccountController : Controller
         return View("Login", model);
     }
 
-    public IActionResult Logout()
+    // expired: the page closed itself after being idle, so the login explains why.
+    public IActionResult Logout(bool expired = false)
     {
-        HttpContext.Session.Clear();
-        return RedirectToAction("Login");
+        HttpContext.Session.SignOutEmployee();
+        return RedirectToAction("Login", expired ? new { expired = true } : null);
     }
 }

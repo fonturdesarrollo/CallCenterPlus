@@ -8,13 +8,14 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace CallCenterPlus.Controllers;
 
+// no-store: after signing out, the Back button must not show the employee's data.
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class RequestController : Controller
 {
     private const int NewTicketStatusId = 1; // TicketStatus: 1 = EN COLA
     private const int EndedByTechnicianStatusId = 4;
     private const int EndedStatusId = 5;
 
-    private const string SessionEmployeeKey = "CurrentEmployee";
     private const string SessionPendingRequestKey = "PendingRequest";
     private const string TempDataSuccessKey = "RequestSuccessMessage";
 
@@ -51,10 +52,10 @@ public class RequestController : Controller
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {
-        var employee = HttpContext.Session.GetObject<Employee>(SessionEmployeeKey);
+        var employee = HttpContext.Session.GetActiveEmployee(out var expired);
         if (employee is null)
         {
-            context.Result = RedirectToAction("Login", "Account");
+            context.Result = RedirectToAction("Login", "Account", expired ? new { expired = true } : null);
             return;
         }
 
@@ -137,6 +138,11 @@ public class RequestController : Controller
             .FirstOrDefault(u => string.Equals(u.FullName?.Trim(), fullName.Trim(), StringComparison.OrdinalIgnoreCase))
             ?.SecurityUserId ?? 0;
     }
+
+    // Called by employee-session.js while the employee is using an open page;
+    // OnActionExecuting is what extends the session.
+    [HttpGet]
+    public IActionResult KeepAlive() => NoContent();
 
     // Screen 1: choose between creating a request or checking a request's status.
     [HttpGet]
